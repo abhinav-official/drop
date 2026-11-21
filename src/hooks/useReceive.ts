@@ -106,6 +106,21 @@ export function useReceive() {
     xhr.send();
   }, [pendingFile, fullCode]);
 
+  const openWithCode = useCallback(async (code: string) => {
+    const c = code.toUpperCase();
+    setCodeBoxes(c.split('').concat(Array(6 - c.length).fill('')).slice(0, 6));
+    setReceiving(true);
+    setReceiveError(null);
+    try {
+      const meta = await fetchMeta(c);
+      setPendingFile(meta);
+    } catch {
+      setReceiveError('Code not found or expired.');
+    } finally {
+      setReceiving(false);
+    }
+  }, []);
+
   const closePending = useCallback(() => {
     if (!downloading) {
       setPendingFile(null);
@@ -128,6 +143,7 @@ export function useReceive() {
     handleBoxPaste,
     handleReceive,
     handleDownload,
+    openWithCode,
     closePending,
     setPendingFile,
   };

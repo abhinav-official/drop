@@ -7,6 +7,7 @@ import { Dropzone } from './Dropzone';
 import { CloseIcon } from './BrandMark';
 import type { SendState } from '../../../hooks/useSend';
 import { UploadModal } from './UploadModal';
+import { buildShareUrl } from '../../../lib/share';
 
 interface SendPanelProps {
   file: File | null;
@@ -21,6 +22,7 @@ interface SendPanelProps {
 
 export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, onCancelUpload, onReset }: SendPanelProps) {
   const [helpOpen, setHelpOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
@@ -72,6 +74,22 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
           onTryAgain={onSend}
           onDone={onReset}
           onCopy={(code) => navigator.clipboard.writeText(code)}
+          onShare={async (code, filename) => {
+            const url = buildShareUrl(code);
+            if (navigator.share) {
+              try { await navigator.share({ title: 'drop', text: `I sent you a file with drop: ${filename}`, url }); } catch { /* ignore */ }
+            } else {
+              await navigator.clipboard.writeText(url);
+              setLinkCopied(true);
+              setTimeout(() => setLinkCopied(false), 1500);
+            }
+          }}
+          onCopyLink={async (code) => {
+            await navigator.clipboard.writeText(buildShareUrl(code));
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 1500);
+          }}
+          linkCopied={linkCopied}
         />
       )}
     </section>

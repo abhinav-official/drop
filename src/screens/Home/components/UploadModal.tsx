@@ -14,9 +14,12 @@ interface UploadModalProps {
   onTryAgain: () => void;
   onDone: () => void;
   onCopy: (code: string) => void;
+  onShare: (code: string, filename: string) => void;
+  onCopyLink: (code: string) => void;
+  linkCopied: boolean;
 }
 
-export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, onDone, onCopy }: UploadModalProps) {
+export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, onDone, onCopy, onShare, onCopyLink, linkCopied }: UploadModalProps) {
   const isError = sendState.kind === 'error';
   const isDone = sendState.kind === 'done';
   const code = isDone ? (sendState as { kind: 'done'; code: string }).code : '';
@@ -33,9 +36,17 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
               <CheckIcon />
             </div>
             <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: '0.12em', lineHeight: 1 }}>{code}</div>
-            <Button label="Copy code" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF' }} onClick={() => onCopy(code)}>
-              Copy code
-            </Button>
+            <div style={{ display: 'flex', gap: 8, width: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Button label="Copy code" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onCopy(code)}>
+                Copy code
+              </Button>
+              <Button label="Share" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onShare(code, file.name)}>
+                Share
+              </Button>
+              <Button label="Copy link" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onCopyLink(code)}>
+                {linkCopied ? 'Link copied' : 'Copy link'}
+              </Button>
+            </div>
             <AdSlot />
             <Button label="Done" variant="primary" width="100%" style={{ width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' }} onClick={onDone}>
               Done
