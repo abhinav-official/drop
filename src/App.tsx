@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -64,6 +64,10 @@ export default function App() {
   const [receiving, setReceiving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [pendingFile, setPendingFile] = useState<{ name: string; size: number; type: string } | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const dragCounter = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -82,7 +86,9 @@ export default function App() {
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+    dragCounter.current = 0;
     setDragOver(false);
+    setHover(false);
     const f = e.dataTransfer.files?.[0] ?? null;
     onFile(f);
   }, [onFile]);
@@ -127,24 +133,48 @@ export default function App() {
     try {
       const metaRes = await fetch(`/api/drops/${c}`);
       if (!metaRes.ok) throw new Error('not found');
-      const fileRes = await fetch(`/api/drops/${c}/file`);
-      if (!fileRes.ok) throw new Error('download failed');
-      const blob = await fileRes.blob();
-      const meta = await metaRes.json() as { name: string };
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = meta.name || 'file';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      const meta = await metaRes.json() as { name: string; size: number; type: string };
+      setPendingFile({ name: meta.name || 'file', size: meta.size, type: meta.type });
     } catch {
       setReceiveError('Code not found or expired.');
     } finally {
       setReceiving(false);
     }
   };
+
+  const handleDownload = async () => {
+    if (!pendingFile) return;
+    const c = fullCode.trim().toUpperCase();
+    setDownloading(true);
+    try {
+      const fileRes = await fetch(`/api/drops/${c}/file`);
+      if (!fileRes.ok) throw new Error('download failed');
+      const blob = await fileRes.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = pendingFile.name || 'file';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setPendingFile(null);
+    } catch {
+      setReceiveError('Download failed. Please try again.');
+      setPendingFile(null);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!pendingFile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingFile(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pendingFile]);
 
   const copyCode = async (c: string) => {
     try {
@@ -259,9 +289,17 @@ export default function App() {
                 <Heading level={2} style={styles.panelTitle}>Send a file</Heading>
                 <div
                   className={`dropzone ${dragOver ? 'dragover' : ''}`}
-                  style={styles.dropzone}
-                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                  onDragLeave={() => setDragOver(false)}
+                  style={{
+                    ...styles.dropzone,
+                    border: dragOver ? '2px solid #E03E00' : (hover ? '1px solid #141414' : '1px dashed #E6E4DF'),
+                    background: dragOver ? 'rgba(224,62,0,0.08)' : '#FFFFFF',
+                    transform: dragOver ? 'scale(1.01)' : 'scale(1)',
+                  }}
+                  onMouseEnter={() => setHover(true)}
+                  onMouseLeave={() => setHover(false)}
+                  onDragEnter={(e) => { e.preventDefault(); dragCounter.current += 1; setDragOver(true); }}
+                  onDragOver={(e) => { e.preventDefault(); }}
+                  onDragLeave={(e) => { e.preventDefault(); dragCounter.current -= 1; if (dragCounter.current <= 0) { dragCounter.current = 0; setDragOver(false); } }}
                   onDrop={handleDrop}
                   onClick={() => inputRef.current?.click()}
                 >
@@ -289,8 +327,8 @@ export default function App() {
                     </div>
                   ) : (
                     <div style={styles.dropContent}>
-                      <div style={styles.uploadCircle}><UploadIcon /></div>
-                      <Text as="span" style={styles.dropMain}>Drag your file here</Text>
+                      <div style={{ ...styles.uploadCircle, background: dragOver ? 'rgba(224,62,0,0.22)' : 'rgba(224,62,0,0.10)' }}><UploadIcon /></div>
+                      <Text as="span" style={styles.dropMain}>{dragOver ? 'Drop it here' : 'Drag your file here'}</Text>
                       <Text as="span" style={styles.dropSub}>or click to browse, up to 100 MB</Text>
                     </div>
                   )}
@@ -369,6 +407,42 @@ export default function App() {
       <div aria-hidden="true" className="watermark" style={styles.watermark}>
         <BrandMark size={220} />
       </div>
+      {pendingFile && (
+        <div
+          style={styles.modalBackdrop}
+          onClick={() => { if (!downloading) setPendingFile(null); }}
+        >
+          <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div style={styles.modalIcon}><FileIcon /></div>
+            <Text as="h2" style={styles.modalTitle}>{pendingFile.name}</Text>
+            <Text as="p" style={styles.modalMeta}>
+              {formatSize(pendingFile.size)}{pendingFile.type ? ` · ${pendingFile.type}` : ''}
+            </Text>
+            <Text as="p" style={styles.modalNote}>This file deletes itself 24 hours after it was sent.</Text>
+            <div style={styles.modalActions}>
+              <Button
+                label="Cancel"
+                variant="secondary"
+                style={styles.secondaryBtn}
+                onClick={() => setPendingFile(null)}
+                isDisabled={downloading}
+              >
+                Cancel
+              </Button>
+              <Button
+                label="Download"
+                variant="primary"
+                width="100%"
+                style={downloading ? disabledPrimaryStyle : primaryStyle}
+                onClick={handleDownload}
+                isDisabled={downloading}
+              >
+                {downloading ? 'Downloading…' : 'Download'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -656,5 +730,59 @@ const styles: Record<string, React.CSSProperties> = {
     opacity: 0.04,
     pointerEvents: 'none',
     zIndex: 0,
+  },
+  modalBackdrop: {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(20,20,20,0.4)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    padding: 24,
+  },
+  modalCard: {
+    background: '#FFFFFF',
+    borderRadius: 20,
+    padding: 28,
+    width: '100%',
+    maxWidth: 420,
+    boxShadow: '0 16px 48px rgba(20,20,20,0.16)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 12,
+    textAlign: 'center',
+  },
+  modalIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    background: 'rgba(224,62,0,0.10)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: 600,
+    margin: 0,
+    wordBreak: 'break-word',
+  },
+  modalMeta: {
+    fontSize: 13,
+    color: '#6F6F6F',
+    margin: 0,
+  },
+  modalNote: {
+    fontSize: 13,
+    color: '#6F6F6F',
+    margin: 0,
+  },
+  modalActions: {
+    display: 'flex',
+    gap: 12,
+    width: '100%',
+    marginTop: 8,
   },
 };
