@@ -196,6 +196,7 @@ export default function App() {
   };
 
   const primaryStyle: React.CSSProperties = {
+    width: '100%',
     height: 48,
     borderRadius: 12,
     background: '#E03E00',
@@ -204,6 +205,7 @@ export default function App() {
   };
 
   const disabledPrimaryStyle: React.CSSProperties = {
+    width: '100%',
     height: 48,
     borderRadius: 12,
     background: '#E5E5E5',
@@ -308,6 +310,7 @@ export default function App() {
                   <Button
                     label="Get my code"
                     variant="primary"
+                    width="100%"
                     style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
                     onClick={handleSend}
                     isDisabled={!file || sendState.kind === 'sending'}
@@ -339,11 +342,13 @@ export default function App() {
                 />
               ))}
             </div>
+            <Text as="p" style={styles.codeHint}>Codes work for 24 hours from when the file was sent.</Text>
             {receiveError && <Text as="p" style={styles.error}>{receiveError}</Text>}
             <div style={styles.btnRow}>
               <Button
                 label="Get my file"
                 variant="primary"
+                width="100%"
                 style={fullCode.trim().length === 6 && !receiving ? primaryStyle : disabledPrimaryStyle}
                 onClick={handleReceive}
                 isDisabled={receiving}
@@ -537,7 +542,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   btnRow: {
     marginTop: 'auto',
-    display: 'flex',
+    width: '100%',
+    display: 'block',
   },
   progressWrap: {
     display: 'flex',
@@ -623,6 +629,12 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#D32F2F',
     fontSize: 13,
     margin: 0,
+  },
+  codeHint: {
+    color: '#6F6F6F',
+    fontSize: 13,
+    margin: 0,
+    textAlign: 'center',
   },
   trustRow: {
     marginTop: 24,
