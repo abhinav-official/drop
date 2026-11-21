@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { Text } from '@astryxdesign/core/Text';
 import { Heading } from '@astryxdesign/core/Heading';
 import './App.css';
@@ -13,15 +12,62 @@ type SendState =
   | { kind: 'done'; code: string }
   | { kind: 'error'; message: string };
 
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function BrandMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect width="64" height="64" rx="14" fill="#E03E00" />
+      <path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <path d="M12 4v10" stroke="#E03E00" strokeWidth="2" strokeLinecap="round" />
+      <path d="M8 8l4-4 4 4" stroke="#E03E00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" stroke="#E03E00" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function FileIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="#6F6F6F" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M14 2v6h6" stroke="#6F6F6F" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10" fill="rgba(224,62,0,0.12)" />
+      <path d="M7 12.5l3.5 3.5L17 9" stroke="#E03E00" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [sendState, setSendState] = useState<SendState>({ kind: 'idle' });
-  const [code, setCode] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [codeBoxes, setCodeBoxes] = useState<string[]>(Array(6).fill(''));
   const [receiveError, setReceiveError] = useState<string | null>(null);
   const [receiving, setReceiving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const fullCode = codeBoxes.join('');
 
   const onFile = useCallback((f: File | null) => {
     if (!f) return;
@@ -41,21 +87,37 @@ export default function App() {
     onFile(f);
   }, [onFile]);
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (!file) return;
     setSendState({ kind: 'sending' });
-    try {
-      const res = await fetch('/api/drops', { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
-      if (!res.ok) throw new Error('Upload failed');
-      const data = await res.json() as { code: string };
-      setSendState({ kind: 'done', code: data.code });
-    } catch {
-      setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
-    }
+    setProgress(0);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/drops');
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        setProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText) as { code: string };
+          setSendState({ kind: 'done', code: data.code });
+        } catch {
+          setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+        }
+      } else {
+        setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+      }
+    };
+    xhr.onerror = () => setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+    xhr.send(file);
   };
 
   const handleReceive = async () => {
-    const c = code.trim().toUpperCase();
+    const c = fullCode.trim().toUpperCase();
     if (c.length !== 6) {
       setReceiveError('Enter a 6-letter code.');
       return;
@@ -94,31 +156,83 @@ export default function App() {
     }
   };
 
+  const resetSend = () => {
+    setFile(null);
+    setSendState({ kind: 'idle' });
+    setProgress(0);
+  };
+
+  const updateBox = (index: number, value: string) => {
+    const v = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 1);
+    setCodeBoxes((prev) => {
+      const next = [...prev];
+      next[index] = v;
+      return next;
+    });
+    if (v && index < 5) {
+      boxRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleBoxKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !codeBoxes[index] && index > 0) {
+      boxRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleBoxPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (pasted.length === 0) return;
+    e.preventDefault();
+    setCodeBoxes((prev) => {
+      const next = [...prev];
+      for (let i = 0; i < 6; i++) {
+        next[i] = pasted[i] || '';
+      }
+      return next;
+    });
+    const focusIndex = Math.min(pasted.length, 5);
+    boxRefs.current[focusIndex]?.focus();
+  };
+
   const primaryStyle: React.CSSProperties = {
     height: 48,
     borderRadius: 12,
     background: '#E03E00',
     color: '#FFFFFF',
     border: 'none',
-    opacity: sendState.kind === 'sending' ? 0.6 : 1,
   };
 
   const disabledPrimaryStyle: React.CSSProperties = {
-    ...primaryStyle,
-    opacity: 0.35,
+    height: 48,
+    borderRadius: 12,
+    background: '#E5E5E5',
+    color: '#9A9A9A',
+    border: 'none',
   };
 
   return (
     <div style={styles.root}>
+      <div aria-hidden="true" className="tiles" style={styles.tiles}>
+        <span style={{ ...styles.tile, top: '12%', left: '6%', transform: 'rotate(-8deg)' }}>.pdf</span>
+        <span style={{ ...styles.tile, top: '22%', right: '8%', transform: 'rotate(6deg)' }}>.jpg</span>
+        <span style={{ ...styles.tile, bottom: '18%', left: '10%', transform: 'rotate(4deg)' }}>.zip</span>
+        <span style={{ ...styles.tile, bottom: '12%', right: '6%', transform: 'rotate(-5deg)' }}>.mp4</span>
+      </div>
       <div style={styles.center}>
-        <header style={styles.header}>
-          <Text as="span" style={styles.logo}>drop</Text>
+        <header style={styles.header} className="anim-in">
+          <div style={styles.brandRow}>
+            <BrandMark size={28} />
+            <Text as="span" style={styles.logo}>drop</Text>
+          </div>
           <Text as="h1" style={styles.headline}>Send any file with a 6-letter code.</Text>
+          <Text as="p" style={styles.subhead}>No accounts. No links to lose. It deletes itself in 24 hours.</Text>
         </header>
         <main className="drop-main" style={styles.main}>
-          <section style={styles.panel}>
+          <section style={styles.panel} className="anim-in anim-delay-1">
             {sendState.kind === 'done' ? (
               <div style={styles.codeBlock}>
+                <div style={styles.checkCircle}><CheckIcon /></div>
                 <div style={styles.code}>{sendState.code}</div>
                 <Button
                   label={copied ? 'Copied' : 'Copy code'}
@@ -129,6 +243,14 @@ export default function App() {
                   {copied ? 'Copied' : 'Copy code'}
                 </Button>
                 <Text as="p" style={styles.note}>This code works for 24 hours. Then the file deletes itself.</Text>
+                <Button
+                  label="Send another file"
+                  variant="secondary"
+                  style={styles.secondaryBtn}
+                  onClick={resetSend}
+                >
+                  Send another file
+                </Button>
               </div>
             ) : (
               <>
@@ -149,9 +271,10 @@ export default function App() {
                   />
                   {file ? (
                     <div style={styles.fileRow}>
+                      <FileIcon />
                       <div style={styles.fileInfo}>
                         <Text as="span" style={styles.fileName}>{file.name}</Text>
-                        <Text as="span" style={styles.fileSize}>{(file.size / 1024).toFixed(0)} KB</Text>
+                        <Text as="span" style={styles.fileSize}>{formatSize(file.size)}</Text>
                       </div>
                       <button
                         type="button"
@@ -163,46 +286,83 @@ export default function App() {
                       </button>
                     </div>
                   ) : (
-                    <Text as="span" style={styles.muted}>Drop a file here or click to choose</Text>
+                    <div style={styles.dropContent}>
+                      <div style={styles.uploadCircle}><UploadIcon /></div>
+                      <Text as="span" style={styles.dropMain}>Drag your file here</Text>
+                      <Text as="span" style={styles.dropSub}>or click to browse, up to 100 MB</Text>
+                    </div>
                   )}
                 </div>
                 {sendState.kind === 'error' && (
                   <Text as="p" style={styles.error}>{sendState.message}</Text>
                 )}
-                <Button
-                  label="Get my code"
-                  variant="primary"
-                  style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
-                  onClick={handleSend}
-                  isDisabled={!file || sendState.kind === 'sending'}
-                >
-                  {sendState.kind === 'sending' ? 'Uploading…' : 'Get my code'}
-                </Button>
+                {sendState.kind === 'sending' && (
+                  <div style={styles.progressWrap}>
+                    <div style={styles.progressBar}>
+                      <div style={{ ...styles.progressFill, width: `${progress}%` }} />
+                    </div>
+                    <Text as="span" style={styles.progressText}>{progress}%</Text>
+                  </div>
+                )}
+                <div style={styles.btnRow}>
+                  <Button
+                    label="Get my code"
+                    variant="primary"
+                    style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
+                    onClick={handleSend}
+                    isDisabled={!file || sendState.kind === 'sending'}
+                  >
+                    {sendState.kind === 'sending' ? `Uploading ${progress}%` : 'Get my code'}
+                  </Button>
+                </div>
               </>
             )}
           </section>
-          <section style={styles.panel}>
+          <section style={styles.panel} className="anim-in anim-delay-2">
             <Heading level={2} style={styles.panelTitle}>Get a file</Heading>
-            <TextInput
-              label="Code"
-              isLabelHidden
-              value={code}
-              onChange={(value) => setCode(value)}
-              placeholder="ABC123"
-              controlStyle={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 8 }}
-            />
+            <div style={styles.codeBoxes}>
+              {codeBoxes.map((v, i) => (
+                <input
+                  key={i}
+                  ref={(el) => { boxRefs.current[i] = el; }}
+                  className="code-box"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  maxLength={1}
+                  value={v}
+                  onChange={(e) => updateBox(i, e.target.value)}
+                  onKeyDown={(e) => handleBoxKeyDown(i, e)}
+                  onPaste={handleBoxPaste}
+                  aria-label={`Code character ${i + 1}`}
+                  style={styles.codeBox}
+                />
+              ))}
+            </div>
             {receiveError && <Text as="p" style={styles.error}>{receiveError}</Text>}
-            <Button
-              label="Get my file"
-              variant="primary"
-              style={code.trim().length === 6 && !receiving ? primaryStyle : disabledPrimaryStyle}
-              onClick={handleReceive}
-              isDisabled={receiving}
-            >
-              {receiving ? 'Downloading…' : 'Get my file'}
-            </Button>
+            <div style={styles.btnRow}>
+              <Button
+                label="Get my file"
+                variant="primary"
+                style={fullCode.trim().length === 6 && !receiving ? primaryStyle : disabledPrimaryStyle}
+                onClick={handleReceive}
+                isDisabled={receiving}
+              >
+                {receiving ? 'Downloading…' : 'Get my file'}
+              </Button>
+            </div>
           </section>
         </main>
+        <div style={styles.trustRow} className="anim-in anim-delay-3">
+          <span>No account needed</span>
+          <span style={styles.dot}>·</span>
+          <span>Deletes in 24 hours</span>
+          <span style={styles.dot}>·</span>
+          <span>Up to 100 MB free</span>
+        </div>
+      </div>
+      <div aria-hidden="true" className="watermark" style={styles.watermark}>
+        <BrandMark size={220} />
       </div>
     </div>
   );
@@ -219,20 +379,48 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '24px',
     boxSizing: 'border-box',
     fontFamily: 'system-ui, -apple-system, sans-serif',
-    backgroundImage: 'radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)',
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundImage: 'radial-gradient(ellipse at 30% 20%, rgba(224,62,0,0.08) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,180,80,0.10) 0%, transparent 60%), radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)',
+  },
+  tiles: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    zIndex: 0,
+  },
+  tile: {
+    position: 'absolute',
+    background: '#FFFFFF',
+    border: '1px solid #E6E4DF',
+    borderRadius: 8,
+    padding: '6px 12px',
+    fontSize: 12,
+    color: '#6F6F6F',
+    opacity: 0.5,
+    boxShadow: '0 2px 8px rgba(20,20,20,0.04)',
   },
   center: {
     width: '100%',
     maxWidth: 980,
+    position: 'relative',
+    zIndex: 1,
   },
   header: {
     marginBottom: 24,
+  },
+  brandRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
   },
   logo: {
     fontSize: 28,
     fontWeight: 700,
     display: 'block',
     lineHeight: 1,
+    letterSpacing: '-0.01em',
   },
   headline: {
     fontSize: 40,
@@ -242,21 +430,28 @@ const styles: Record<string, React.CSSProperties> = {
     margin: '8px 0 0',
     color: '#141414',
   },
+  subhead: {
+    fontSize: 17,
+    color: '#6F6F6F',
+    margin: '10px 0 0',
+    lineHeight: 1.4,
+  },
   main: {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
     gap: 20,
-    alignItems: 'start',
+    alignItems: 'stretch',
   },
   panel: {
     background: '#FFFFFF',
     border: '1px solid #E6E4DF',
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 28,
     display: 'flex',
     flexDirection: 'column',
     gap: 16,
-    boxShadow: '0 4px 24px rgba(20,20,20,0.06)',
+    boxShadow: '0 8px 32px rgba(20,20,20,0.08)',
+    minHeight: 0,
   },
   panelTitle: {
     fontSize: 15,
@@ -264,16 +459,40 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
   },
   dropzone: {
-    height: 180,
+    minHeight: 180,
     border: '1px dashed #E6E4DF',
     borderRadius: 12,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
-    padding: 16,
+    padding: 20,
     background: '#FFFFFF',
-    transition: 'border-color 0.15s, background 0.15s',
+    transition: 'border-color 0.15s, background 0.15s, transform 0.15s',
+  },
+  dropContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 10,
+  },
+  uploadCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    background: 'rgba(224,62,0,0.10)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropMain: {
+    fontSize: 16,
+    fontWeight: 600,
+    color: '#141414',
+  },
+  dropSub: {
+    fontSize: 13,
+    color: '#6F6F6F',
   },
   muted: {
     color: '#6F6F6F',
@@ -282,12 +501,11 @@ const styles: Record<string, React.CSSProperties> = {
   fileRow: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
     width: '100%',
-    padding: '10px 12px',
+    padding: '12px 14px',
     border: '1px solid #E6E4DF',
-    borderRadius: 8,
+    borderRadius: 10,
     background: '#FFFFFF',
   },
   fileInfo: {
@@ -295,6 +513,7 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: 'column',
     gap: 2,
     minWidth: 0,
+    flex: 1,
   },
   fileName: {
     fontSize: 15,
@@ -316,13 +535,70 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#6F6F6F',
     padding: 4,
   },
+  btnRow: {
+    marginTop: 'auto',
+    display: 'flex',
+  },
+  progressWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+  },
+  progressBar: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    background: '#F0F0F0',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    background: '#E03E00',
+    borderRadius: 3,
+    transition: 'width 0.15s',
+  },
+  progressText: {
+    fontSize: 13,
+    color: '#6F6F6F',
+    minWidth: 36,
+    textAlign: 'right',
+  },
+  codeBoxes: {
+    display: 'flex',
+    gap: 8,
+    justifyContent: 'center',
+  },
+  codeBox: {
+    width: 48,
+    height: 56,
+    border: '1px solid #E6E4DF',
+    borderRadius: 8,
+    textAlign: 'center',
+    fontSize: 24,
+    fontWeight: 600,
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+    background: '#FFFFFF',
+    color: '#141414',
+    outline: 'none',
+  },
   codeBlock: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
-    padding: '12px 0',
+    padding: '8px 0',
+    flex: 1,
+  },
+  checkCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    background: 'rgba(224,62,0,0.10)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   code: {
     fontSize: 56,
@@ -344,8 +620,29 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
   },
   error: {
-    color: '#141414',
+    color: '#D32F2F',
     fontSize: 13,
     margin: 0,
+  },
+  trustRow: {
+    marginTop: 24,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+    color: '#6F6F6F',
+    fontSize: 13,
+  },
+  dot: {
+    color: '#BFBFBF',
+  },
+  watermark: {
+    position: 'absolute',
+    right: -40,
+    bottom: -40,
+    opacity: 0.04,
+    pointerEvents: 'none',
+    zIndex: 0,
   },
 };

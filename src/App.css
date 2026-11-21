@@ -1,5 +1,6 @@
 .dropzone:hover {
   border-color: #141414;
+  background: #FAFAF8;
 }
 
 .dropzone.dragover {
@@ -7,18 +8,56 @@
   border: 1px solid #E03E00;
 }
 
-.astryx-text-input input {
-  font-size: 24px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 600;
+.code-box:focus,
+.astryx-text-input input:focus {
+  border-color: #E03E00;
+  box-shadow: 0 0 0 3px rgba(224, 62, 0, 0.12);
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-in {
+  animation: fadeSlideIn 0.5s ease both;
+}
+
+.anim-delay-1 {
+  animation-delay: 0.1s;
+}
+
+.anim-delay-2 {
+  animation-delay: 0.2s;
+}
+
+.anim-delay-3 {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in {
+    animation: none;
+  }
 }
 
 @media (max-width: 640px) {
   .drop-main {
     grid-template-columns: 1fr !important;
   }
-  body {
-    overflow: hidden;
+  .tiles {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .watermark {
+    display: none;
   }
 }
