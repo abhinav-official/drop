@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
 
-// Configuration point: drop the publisher ID and slot ID here once an AdSense account exists.
-const ADSENSE_CLIENT = '';
+// Configuration point: publisher ID and slot ID for Google AdSense.
+const ADSENSE_CLIENT = 'ca-pub-8348401937560280';
 const ADSENSE_SLOT = '';
 
 export function AdSlot() {
-  const configured = Boolean(ADSENSE_CLIENT && ADSENSE_SLOT);
+  const clientConfigured = Boolean(ADSENSE_CLIENT);
+  const fullyConfigured = Boolean(ADSENSE_CLIENT && ADSENSE_SLOT);
 
   useEffect(() => {
-    if (!configured || typeof document === 'undefined') return;
+    if (!clientConfigured || typeof document === 'undefined') return;
     if (!document.querySelector('meta[name="google-adsense-account"]')) {
       const meta = document.createElement('meta');
       meta.name = 'google-adsense-account';
@@ -23,19 +24,19 @@ export function AdSlot() {
       s.setAttribute('data-adsense', 'true');
       document.head.appendChild(s);
     }
-  }, [configured]);
+  }, [clientConfigured]);
 
   useEffect(() => {
-    if (!configured || typeof window === 'undefined') return;
+    if (!fullyConfigured || typeof window === 'undefined') return;
     try {
       const w = window as unknown as { adsbygoogle?: unknown[] };
       (w.adsbygoogle = w.adsbygoogle || []).push({});
     } catch {
       // ignore
     }
-  }, [configured]);
+  }, [fullyConfigured]);
 
-  if (!configured) {
+  if (!fullyConfigured) {
     return (
       <div style={{ width: 300, height: 250, border: '1px solid #E6E4DF', borderRadius: 12, background: '#FAFAF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, position: 'relative' }}>
         <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 10, color: '#BFBFBF', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Ad</span>
