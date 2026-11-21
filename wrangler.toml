@@ -1,0 +1,11 @@
+name = "drop"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "dist"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "drop-files"
+
+[[kv_namespaces]]
+binding = "CODES"
+id = "e509941229f84f3b960f26d5e5c6cca6"
