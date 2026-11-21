@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
-import { AdSlot } from '../../../components/AdSlot';
 import { FileIcon, CloseIcon, ClockIcon, CheckIcon } from './BrandMark';
 import { formatSize } from '../../../lib/format';
 import type { DropMeta } from '../../../lib/api';
@@ -56,7 +55,6 @@ export function ReceiveModal({ pendingFile, downloading, downloadState, download
               <CheckIcon />
             </div>
             <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Downloaded</Text>
-            <AdSlot />
           </>
         ) : isDownloading ? (
           <>
@@ -67,7 +65,6 @@ export function ReceiveModal({ pendingFile, downloading, downloadState, download
               </div>
               <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', minWidth: 36, textAlign: 'right' }}>{downloadProgress}%</Text>
             </div>
-            <AdSlot />
           </>
         ) : (
           <>
@@ -96,7 +93,6 @@ export function ReceiveModal({ pendingFile, downloading, downloadState, download
             >
               Download
             </Button>
-            <AdSlot />
           </>
         )}
       </div>

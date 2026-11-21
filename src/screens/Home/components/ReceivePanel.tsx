@@ -3,6 +3,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { CodeInput } from './CodeInput';
 import { ReceiveModal } from './ReceiveModal';
+import { openAdLink } from '../../../lib/ads';
 import type { useReceive } from '../../../hooks/useReceive';
 
 type ReceiveHook = ReturnType<typeof useReceive>;
@@ -33,7 +34,7 @@ export function ReceivePanel({ receive }: ReceivePanelProps) {
           variant="primary"
           width="100%"
           style={receive.fullCode.trim().length === 6 && !receive.receiving ? primaryStyle : disabledPrimaryStyle}
-          onClick={receive.handleReceive}
+          onClick={() => { openAdLink('receive'); receive.handleReceive(); }}
           isDisabled={receive.receiving}
         >
           {receive.receiving ? 'Loading…' : 'Get my file'}

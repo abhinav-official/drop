@@ -1,7 +1,6 @@
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
-import { AdSlot } from '../../../components/AdSlot';
 import { FileIcon, CheckIcon, CloseIcon } from './BrandMark';
 import { formatSize } from '../../../lib/format';
 import type { SendState } from '../../../hooks/useSend';
@@ -49,7 +48,6 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
                 {linkCopied ? 'Link copied' : 'Copy link'}
               </Button>
             </div>
-            <AdSlot />
             <Button label="Done" variant="primary" width="100%" style={{ width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' }} onClick={onDone}>
               Done
             </Button>
@@ -57,7 +55,6 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
         ) : isError ? (
           <>
             <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0 }}>{(sendState as { kind: 'error'; message: string }).message}</Text>
-            <AdSlot />
             <div style={{ display: 'flex', gap: 12, width: '100%' }}>
               <Button label="Close" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={onCancel}>
                 Close
@@ -82,7 +79,6 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
               </div>
               <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', minWidth: 36, textAlign: 'right' }}>{progress}%</Text>
             </div>
-            <AdSlot />
             <Button label="Cancel upload" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', width: '100%' }} onClick={onCancel}>
               Cancel upload
             </Button>

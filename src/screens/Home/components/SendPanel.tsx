@@ -8,6 +8,7 @@ import { CloseIcon } from './BrandMark';
 import type { SendState } from '../../../hooks/useSend';
 import { UploadModal } from './UploadModal';
 import { buildShareUrl } from '../../../lib/share';
+import { openAdLink } from '../../../lib/ads';
 
 interface SendPanelProps {
   file: File | null;
@@ -59,7 +60,7 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
           variant="primary"
           width="100%"
           style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
-          onClick={onSend}
+          onClick={() => { openAdLink('send'); onSend(); }}
           isDisabled={!file || sendState.kind === 'sending'}
         >
           {sendState.kind === 'sending' ? `Uploading ${progress}%` : 'Get my code'}
