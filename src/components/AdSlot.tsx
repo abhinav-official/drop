@@ -4,6 +4,15 @@ import { useEffect } from 'react';
 const ADSENSE_CLIENT = 'ca-pub-8348401937560280';
 const ADSENSE_SLOT = '';
 
+// Monetag In-Page Push configuration.
+const MONETAG_ZONE_ID = '12316586';
+const MONETAG_SRC = 'https://nap5k.com/tag.min.js';
+
+// Module-level guard so the Monetag script is injected only once per page session.
+let monetagInjected = false;
+let monetagCount = 0;
+let monetagScript: HTMLScriptElement | null = null;
+
 export function AdSlot() {
   const clientConfigured = Boolean(ADSENSE_CLIENT);
   const fullyConfigured = Boolean(ADSENSE_CLIENT && ADSENSE_SLOT);
@@ -34,6 +43,29 @@ export function AdSlot() {
     } catch {
       // ignore
     }
+  }, [fullyConfigured]);
+
+  // Monetag injection: only when AdSense slot is not configured.
+  useEffect(() => {
+    if (fullyConfigured || typeof document === 'undefined') return;
+    monetagCount += 1;
+    if (!monetagInjected) {
+      const s = document.createElement('script');
+      s.dataset.zone = MONETAG_ZONE_ID;
+      s.src = MONETAG_SRC;
+      s.async = true;
+      document.body.appendChild(s);
+      monetagScript = s;
+      monetagInjected = true;
+    }
+    return () => {
+      monetagCount -= 1;
+      if (monetagCount <= 0 && monetagScript) {
+        monetagScript.remove();
+        monetagScript = null;
+        monetagInjected = false;
+      }
+    };
   }, [fullyConfigured]);
 
   if (!fullyConfigured) {
