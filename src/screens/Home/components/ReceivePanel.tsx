@@ -3,7 +3,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { CodeInput } from './CodeInput';
 import { ReceiveModal } from './ReceiveModal';
-import type { useReceive } from '../hooks/useReceive';
+import type { useReceive } from '../../../hooks/useReceive';
 
 type ReceiveHook = ReturnType<typeof useReceive>;
 

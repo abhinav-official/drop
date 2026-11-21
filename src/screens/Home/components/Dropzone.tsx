@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import { UploadIcon, FileIcon } from './BrandMark';
-import { formatSize } from '../lib/format';
+import { formatSize } from '../../../lib/format';
 
 interface DropzoneProps {
   file: File | null;

@@ -3,8 +3,8 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { FileIcon, CloseIcon, ClockIcon } from './BrandMark';
-import { formatSize } from '../lib/format';
-import type { DropMeta } from '../lib/api';
+import { formatSize } from '../../../lib/format';
+import type { DropMeta } from '../../../lib/api';
 
 interface ReceiveModalProps {
   pendingFile: DropMeta;

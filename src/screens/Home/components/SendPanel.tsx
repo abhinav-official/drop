@@ -5,7 +5,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Dropzone } from './Dropzone';
 import { CheckIcon, CloseIcon } from './BrandMark';
-import type { SendState } from '../hooks/useSend';
+import type { SendState } from '../../../hooks/useSend';
 
 interface SendPanelProps {
   file: File | null;
