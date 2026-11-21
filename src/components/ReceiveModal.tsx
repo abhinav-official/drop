@@ -39,8 +39,8 @@ export function ReceiveModal({ pendingFile, downloading, onClose, onDownload }: 
   }, [pendingFile.expiresAt]);
 
   return (
-    <Dialog isOpen={true} onOpenChange={(open) => { if (!open) onClose(); }} width={420} purpose="info" padding={6} style={{ borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', background: '#FFFFFF', borderRadius: 20, padding: 28 }}>
+    <Dialog isOpen={true} onOpenChange={(open) => { if (!open) onClose(); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 28 }}>
         <button type="button" aria-label="Close" onClick={onClose} disabled={downloading} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
           <CloseIcon />
         </button>

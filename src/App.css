@@ -72,6 +72,11 @@
   }
 }
 
+dialog {
+  border: none !important;
+  outline: none !important;
+}
+
 @media (max-width: 640px) {
   .drop-main {
     grid-template-columns: 1fr !important;
