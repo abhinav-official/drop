@@ -1,0 +1,45 @@
+
+interface CodeInputProps {
+  codeBoxes: string[];
+  boxRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
+  updateBox: (index: number, value: string) => void;
+  handleBoxKeyDown: (index: number, e: React.KeyboardEvent<HTMLInputElement>) => void;
+  handleBoxPaste: (e: React.ClipboardEvent<HTMLInputElement>) => void;
+}
+
+export function CodeInput({ codeBoxes, boxRefs, updateBox, handleBoxKeyDown, handleBoxPaste }: CodeInputProps) {
+  return (
+    <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+      {codeBoxes.map((v, i) => (
+        <input
+          key={i}
+          ref={(el) => { boxRefs.current[i] = el; }}
+          className="code-box"
+          type="text"
+          inputMode="text"
+          autoComplete="one-time-code"
+          maxLength={1}
+          value={v}
+          onChange={(e) => updateBox(i, e.target.value)}
+          onKeyDown={(e) => handleBoxKeyDown(i, e)}
+          onPaste={handleBoxPaste}
+          aria-label={`Code character ${i + 1}`}
+          style={{
+            width: 48,
+            height: 56,
+            border: '1px solid #E6E4DF',
+            borderRadius: 8,
+            textAlign: 'center',
+            fontSize: 24,
+            fontWeight: 600,
+            letterSpacing: '0.05em',
+            textTransform: 'uppercase',
+            background: '#FFFFFF',
+            color: '#141414',
+            outline: 'none',
+          }}
+        />
+      ))}
+    </div>
+  );
+}

@@ -41,7 +41,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   await env.FILES.put(code, buffer);
-  const meta = { name, size: buffer.byteLength, type };
+  const meta = { name, size: buffer.byteLength, type, createdAt: Date.now() };
   await env.CODES.put(code, JSON.stringify(meta), { expirationTtl: TTL_SECONDS });
 
   // increment transfer counter; never fail the upload on stats error

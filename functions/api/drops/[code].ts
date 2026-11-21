@@ -15,7 +15,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (raw === null) {
     return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
   }
-  return new Response(raw, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  let payload = raw;
+  try {
+    const meta = JSON.parse(raw) as { createdAt?: number };
+    if (typeof meta.createdAt === 'number') {
+      const expiresAt = meta.createdAt + 24 * 60 * 60 * 1000;
+      payload = JSON.stringify({ ...JSON.parse(raw), expiresAt });
+    }
+  } catch {
+    // leave raw
+  }
+  return new Response(payload, { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
 export const onRequest: PagesFunction<Env> = async () => {

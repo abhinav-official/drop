@@ -96,6 +96,25 @@ describe('metadata handler', () => {
     const data = await res.json() as { name: string };
     expect(data.name).toBe('a.txt');
   });
+
+  it('adds expiresAt when createdAt present', async () => {
+    const env = createEnv();
+    const createdAt = 1700000000000;
+    env._store.set('ABCDEF', JSON.stringify({ name: 'a.txt', size: 3, type: 'text/plain', createdAt }));
+    const req = new Request('http://localhost/api/drops/ABCDEF');
+    const res = await getMeta({ request: req, env, params: { code: 'ABCDEF' } } as any);
+    const data = await res.json() as { expiresAt?: number };
+    expect(data.expiresAt).toBe(createdAt + 24 * 60 * 60 * 1000);
+  });
+
+  it('omits expiresAt when createdAt missing', async () => {
+    const env = createEnv();
+    env._store.set('ABCDEF', JSON.stringify({ name: 'a.txt', size: 3, type: 'text/plain' }));
+    const req = new Request('http://localhost/api/drops/ABCDEF');
+    const res = await getMeta({ request: req, env, params: { code: 'ABCDEF' } } as any);
+    const data = await res.json() as { expiresAt?: number };
+    expect(data.expiresAt).toBeUndefined();
+  });
 });
 
 describe('file handler', () => {
