@@ -8,7 +8,7 @@ import App from './App';
 const root = createRoot(document.getElementById('root')!);
 root.render(
   <React.StrictMode>
-    <Theme theme={dropTheme}>
+    <Theme theme={dropTheme} mode="light">
       <App />
     </Theme>
   </React.StrictMode>,

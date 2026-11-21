@@ -1,5 +1,24 @@
+.dropzone:hover {
+  border-color: #141414;
+}
+
+.dropzone.dragover {
+  background: rgba(224, 62, 0, 0.06);
+  border: 1px solid #E03E00;
+}
+
+.astryx-text-input input {
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
 @media (max-width: 640px) {
   .drop-main {
     grid-template-columns: 1fr !important;
+  }
+  body {
+    overflow: hidden;
   }
 }

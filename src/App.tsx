@@ -20,6 +20,7 @@ export default function App() {
   const [receiveError, setReceiveError] = useState<string | null>(null);
   const [receiving, setReceiving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const onFile = useCallback((f: File | null) => {
@@ -35,6 +36,7 @@ export default function App() {
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+    setDragOver(false);
     const f = e.dataTransfer.files?.[0] ?? null;
     onFile(f);
   }, [onFile]);
@@ -92,152 +94,258 @@ export default function App() {
     }
   };
 
+  const primaryStyle: React.CSSProperties = {
+    height: 48,
+    borderRadius: 12,
+    background: '#E03E00',
+    color: '#FFFFFF',
+    border: 'none',
+    opacity: sendState.kind === 'sending' ? 0.6 : 1,
+  };
+
+  const disabledPrimaryStyle: React.CSSProperties = {
+    ...primaryStyle,
+    opacity: 0.35,
+  };
+
   return (
     <div style={styles.root}>
-      <header style={styles.header}>
-        <Text as="span" style={styles.logo}>drop</Text>
-        <Text as="p" style={styles.tagline}>Send any file with a 6-letter code.</Text>
-      </header>
-      <main className="drop-main" style={styles.main}>
-        <section style={styles.panel}>
-          {sendState.kind === 'done' ? (
-            <div style={styles.codeBlock}>
-              <div style={styles.code}>{sendState.code}</div>
-              <Button label={copied ? 'Copied' : 'Copy code'} variant="primary" onClick={() => copyCode(sendState.code)}>
-                {copied ? 'Copied' : 'Copy code'}
-              </Button>
-              <Text as="p" style={styles.note}>This code works for 24 hours. Then the file deletes itself.</Text>
-            </div>
-          ) : (
-            <>
-              <Heading level={2} style={styles.panelTitle}>Send a file</Heading>
-              <div
-                style={styles.dropzone}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={handleDrop}
-                onClick={() => inputRef.current?.click()}
-              >
-                <input
-                  ref={inputRef}
-                  type="file"
-                  style={{ display: 'none' }}
-                  onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-                />
-                {file ? (
-                  <Text as="span">{file.name} ({Math.round(file.size / 1024)} KB)</Text>
-                ) : (
-                  <Text as="span" style={styles.muted}>Drop a file here or click to choose</Text>
-                )}
+      <div style={styles.center}>
+        <header style={styles.header}>
+          <Text as="span" style={styles.logo}>drop</Text>
+          <Text as="h1" style={styles.headline}>Send any file with a 6-letter code.</Text>
+        </header>
+        <main className="drop-main" style={styles.main}>
+          <section style={styles.panel}>
+            {sendState.kind === 'done' ? (
+              <div style={styles.codeBlock}>
+                <div style={styles.code}>{sendState.code}</div>
+                <Button
+                  label={copied ? 'Copied' : 'Copy code'}
+                  variant="secondary"
+                  style={styles.secondaryBtn}
+                  onClick={() => copyCode(sendState.code)}
+                >
+                  {copied ? 'Copied' : 'Copy code'}
+                </Button>
+                <Text as="p" style={styles.note}>This code works for 24 hours. Then the file deletes itself.</Text>
               </div>
-              {sendState.kind === 'error' && (
-                <Text as="p" style={styles.error}>{sendState.message}</Text>
-              )}
-              <Button label="Get my code" variant="primary" onClick={handleSend} isDisabled={!file || sendState.kind === 'sending'}>
-                {sendState.kind === 'sending' ? 'Uploading…' : 'Get my code'}
-              </Button>
-            </>
-          )}
-        </section>
-        <section style={styles.panel}>
-          <Heading level={2} style={styles.panelTitle}>Get a file</Heading>
-          <TextInput
-            label="Code"
-            isLabelHidden
-            value={code}
-            onChange={(value) => setCode(value)}
-            placeholder="ABC123"
-          />
-          {receiveError && <Text as="p" style={styles.error}>{receiveError}</Text>}
-          <Button label="Get my file" variant="primary" onClick={handleReceive} isDisabled={receiving}>
-            {receiving ? 'Downloading…' : 'Get my file'}
-          </Button>
-        </section>
-      </main>
+            ) : (
+              <>
+                <Heading level={2} style={styles.panelTitle}>Send a file</Heading>
+                <div
+                  className={`dropzone ${dragOver ? 'dragover' : ''}`}
+                  style={styles.dropzone}
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    style={{ display: 'none' }}
+                    onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+                  />
+                  {file ? (
+                    <div style={styles.fileRow}>
+                      <div style={styles.fileInfo}>
+                        <Text as="span" style={styles.fileName}>{file.name}</Text>
+                        <Text as="span" style={styles.fileSize}>{(file.size / 1024).toFixed(0)} KB</Text>
+                      </div>
+                      <button
+                        type="button"
+                        style={styles.removeBtn}
+                        onClick={(e) => { e.stopPropagation(); setFile(null); }}
+                        aria-label="Remove file"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : (
+                    <Text as="span" style={styles.muted}>Drop a file here or click to choose</Text>
+                  )}
+                </div>
+                {sendState.kind === 'error' && (
+                  <Text as="p" style={styles.error}>{sendState.message}</Text>
+                )}
+                <Button
+                  label="Get my code"
+                  variant="primary"
+                  style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
+                  onClick={handleSend}
+                  isDisabled={!file || sendState.kind === 'sending'}
+                >
+                  {sendState.kind === 'sending' ? 'Uploading…' : 'Get my code'}
+                </Button>
+              </>
+            )}
+          </section>
+          <section style={styles.panel}>
+            <Heading level={2} style={styles.panelTitle}>Get a file</Heading>
+            <TextInput
+              label="Code"
+              isLabelHidden
+              value={code}
+              onChange={(value) => setCode(value)}
+              placeholder="ABC123"
+              controlStyle={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 8 }}
+            />
+            {receiveError && <Text as="p" style={styles.error}>{receiveError}</Text>}
+            <Button
+              label="Get my file"
+              variant="primary"
+              style={code.trim().length === 6 && !receiving ? primaryStyle : disabledPrimaryStyle}
+              onClick={handleReceive}
+              isDisabled={receiving}
+            >
+              {receiving ? 'Downloading…' : 'Get my file'}
+            </Button>
+          </section>
+        </main>
+      </div>
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
   root: {
-    height: '100vh',
+    minHeight: '100vh',
     display: 'flex',
-    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
     background: '#FAFAF8',
     color: '#141414',
     padding: '24px',
     boxSizing: 'border-box',
-    overflow: 'hidden',
     fontFamily: 'system-ui, -apple-system, sans-serif',
+    backgroundImage: 'radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)',
+  },
+  center: {
+    width: '100%',
+    maxWidth: 980,
   },
   header: {
-    marginBottom: '16px',
+    marginBottom: 24,
   },
   logo: {
-    fontSize: '20px',
-    fontWeight: 600,
+    fontSize: 28,
+    fontWeight: 700,
     display: 'block',
+    lineHeight: 1,
   },
-  tagline: {
-    color: '#6F6F6F',
-    margin: '4px 0 0',
-    fontSize: '14px',
+  headline: {
+    fontSize: 40,
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
+    lineHeight: 1.1,
+    margin: '8px 0 0',
+    color: '#141414',
   },
   main: {
-    flex: 1,
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: '16px',
-    minHeight: 0,
+    gap: 20,
+    alignItems: 'start',
   },
   panel: {
+    background: '#FFFFFF',
     border: '1px solid #E6E4DF',
-    borderRadius: '8px',
-    padding: '20px',
+    borderRadius: 16,
+    padding: 24,
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
-    overflow: 'hidden',
+    gap: 16,
+    boxShadow: '0 4px 24px rgba(20,20,20,0.06)',
   },
   panelTitle: {
-    fontSize: '16px',
+    fontSize: 15,
+    fontWeight: 600,
     margin: 0,
   },
   dropzone: {
-    flex: 1,
+    height: 180,
     border: '1px dashed #E6E4DF',
-    borderRadius: '8px',
+    borderRadius: 12,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
-    minHeight: '80px',
-    padding: '12px',
+    padding: 16,
+    background: '#FFFFFF',
+    transition: 'border-color 0.15s, background 0.15s',
   },
   muted: {
     color: '#6F6F6F',
+    fontSize: 15,
+  },
+  fileRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    width: '100%',
+    padding: '10px 12px',
+    border: '1px solid #E6E4DF',
+    borderRadius: 8,
+    background: '#FFFFFF',
+  },
+  fileInfo: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+    minWidth: 0,
+  },
+  fileName: {
+    fontSize: 15,
+    fontWeight: 500,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  fileSize: {
+    fontSize: 13,
+    color: '#6F6F6F',
+  },
+  removeBtn: {
+    background: 'transparent',
+    border: 'none',
+    fontSize: 20,
+    lineHeight: 1,
+    cursor: 'pointer',
+    color: '#6F6F6F',
+    padding: 4,
   },
   codeBlock: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: '16px',
-    flex: 1,
+    gap: 16,
+    padding: '12px 0',
   },
   code: {
-    fontSize: '64px',
+    fontSize: 56,
     fontWeight: 700,
-    letterSpacing: '4px',
+    letterSpacing: '0.12em',
     lineHeight: 1,
+  },
+  secondaryBtn: {
+    height: 40,
+    borderRadius: 8,
+    background: '#FFFFFF',
+    color: '#141414',
+    border: '1px solid #E6E4DF',
   },
   note: {
     color: '#6F6F6F',
-    fontSize: '13px',
+    fontSize: 13,
     textAlign: 'center',
+    margin: 0,
   },
   error: {
     color: '#141414',
-    fontSize: '13px',
+    fontSize: 13,
     margin: 0,
   },
 };
