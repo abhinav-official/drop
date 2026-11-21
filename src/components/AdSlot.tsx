@@ -1,15 +1,59 @@
-// Configuration point: drop the ad network script/tag here once an account exists.
-const AD_NETWORK_TAG: string | null = null;
+import { useEffect } from 'react';
+
+// Configuration point: drop the publisher ID and slot ID here once an AdSense account exists.
+const ADSENSE_CLIENT = '';
+const ADSENSE_SLOT = '';
 
 export function AdSlot() {
-  if (AD_NETWORK_TAG) {
-    return <div style={{ width: 300, height: 250 }} dangerouslySetInnerHTML={{ __html: AD_NETWORK_TAG }} />;
+  const configured = Boolean(ADSENSE_CLIENT && ADSENSE_SLOT);
+
+  useEffect(() => {
+    if (!configured || typeof document === 'undefined') return;
+    if (!document.querySelector('meta[name="google-adsense-account"]')) {
+      const meta = document.createElement('meta');
+      meta.name = 'google-adsense-account';
+      meta.content = ADSENSE_CLIENT;
+      document.head.appendChild(meta);
+    }
+    if (!document.querySelector('script[data-adsense]')) {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+      s.crossOrigin = 'anonymous';
+      s.setAttribute('data-adsense', 'true');
+      document.head.appendChild(s);
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    if (!configured || typeof window === 'undefined') return;
+    try {
+      const w = window as unknown as { adsbygoogle?: unknown[] };
+      (w.adsbygoogle = w.adsbygoogle || []).push({});
+    } catch {
+      // ignore
+    }
+  }, [configured]);
+
+  if (!configured) {
+    return (
+      <div style={{ width: 300, height: 250, border: '1px solid #E6E4DF', borderRadius: 12, background: '#FAFAF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, position: 'relative' }}>
+        <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 10, color: '#BFBFBF', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Ad</span>
+        <span style={{ fontSize: 22, fontWeight: 700, color: '#E03E00', letterSpacing: '-0.02em' }}>drop</span>
+        <span style={{ fontSize: 12, color: '#6F6F6F', textAlign: 'center', padding: '0 16px' }}>Your file deletes itself in 24 hours.</span>
+      </div>
+    );
   }
+
   return (
-    <div style={{ width: 300, height: 250, border: '1px solid #E6E4DF', borderRadius: 12, background: '#FAFAF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, position: 'relative' }}>
-      <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 10, color: '#BFBFBF', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Ad</span>
-      <span style={{ fontSize: 22, fontWeight: 700, color: '#E03E00', letterSpacing: '-0.02em' }}>drop</span>
-      <span style={{ fontSize: 12, color: '#6F6F6F', textAlign: 'center', padding: '0 16px' }}>Your file deletes itself in 24 hours.</span>
+    <div style={{ width: 300, height: 250, position: 'relative' }}>
+      <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 10, color: '#BFBFBF', textTransform: 'uppercase', letterSpacing: '0.08em', zIndex: 1 }}>Ad</span>
+      <ins
+        className="adsbygoogle"
+        style={{ display: 'inline-block', width: 300, height: 250 }}
+        data-ad-client={ADSENSE_CLIENT}
+        data-ad-slot={ADSENSE_SLOT}
+      />
     </div>
   );
 }

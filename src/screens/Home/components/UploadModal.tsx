@@ -27,9 +27,11 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
   return (
     <Dialog isOpen={true} onOpenChange={(open) => { if (!open) onCancel(); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
       <div style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-        <button type="button" aria-label="Close" onClick={onCancel} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
-          <CloseIcon />
-        </button>
+        {!isDone && (
+          <button type="button" aria-label="Close" onClick={onCancel} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
+            <CloseIcon />
+          </button>
+        )}
         {isDone ? (
           <>
             <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(224,62,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
