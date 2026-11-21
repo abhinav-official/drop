@@ -44,6 +44,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const meta = { name, size: buffer.byteLength, type };
   await env.CODES.put(code, JSON.stringify(meta), { expirationTtl: TTL_SECONDS });
 
+  // increment transfer counter; never fail the upload on stats error
+  try {
+    const raw = await env.CODES.get('stats:transfers');
+    const current = raw === null ? 0 : parseInt(raw, 10) || 0;
+    await env.CODES.put('stats:transfers', String(current + 1));
+  } catch {
+    // ignore
+  }
+
   return new Response(JSON.stringify({ code }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 

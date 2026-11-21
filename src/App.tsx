@@ -66,6 +66,11 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [hover, setHover] = useState(false);
   const [pendingFile, setPendingFile] = useState<{ name: string; size: number; type: string } | null>(null);
+  const [displayCount, setDisplayCount] = useState<number | null>(null);
+  const [statsVisible, setStatsVisible] = useState(true);
+  const [pulse, setPulse] = useState(false);
+  const displayRef = useRef<number | null>(null);
+  const reducedMotion = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [downloading, setDownloading] = useState(false);
   const dragCounter = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +116,7 @@ export default function App() {
         try {
           const data = JSON.parse(xhr.responseText) as { code: string };
           setSendState({ kind: 'done', code: data.code });
+          refreshStats();
         } catch {
           setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
         }
@@ -224,6 +230,76 @@ export default function App() {
     const focusIndex = Math.min(pasted.length, 5);
     boxRefs.current[focusIndex]?.focus();
   };
+
+  const saveSeen = useCallback((n: number) => {
+    try { localStorage.setItem('drop:seenCount', String(n)); } catch { /* ignore */ }
+  }, []);
+
+  const refreshStats = useCallback(async () => {
+    try {
+      const res = await fetch('/api/stats');
+      if (!res.ok) throw new Error('fail');
+      const data = await res.json() as { count: number };
+      const serverCount = data.count;
+      let stored: number | null = null;
+      try {
+        const raw = localStorage.getItem('drop:seenCount');
+        if (raw !== null) {
+          const n = parseInt(raw, 10);
+          if (!Number.isNaN(n)) stored = n;
+        }
+      } catch { /* ignore */ }
+      const firstVisit = stored === null;
+      const target = Math.max(serverCount, firstVisit ? 0 : (stored as number));
+      const hadDisplay = displayRef.current !== null;
+      let start: number;
+      if (hadDisplay) {
+        start = displayRef.current as number;
+      } else if (firstVisit) {
+        start = serverCount - 12;
+      } else {
+        start = stored as number;
+      }
+      if (reducedMotion.current || target <= start) {
+        setDisplayCount(target);
+        displayRef.current = target;
+        saveSeen(target);
+        setStatsVisible(true);
+        return;
+      }
+      const from = start;
+      const duration = 1200;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(from + (target - from) * eased);
+        setDisplayCount(val);
+        displayRef.current = val;
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          setDisplayCount(target);
+          displayRef.current = target;
+          saveSeen(target);
+          if (hadDisplay) {
+            setPulse(true);
+            setTimeout(() => setPulse(false), 400);
+          }
+        }
+      };
+      requestAnimationFrame(step);
+      setStatsVisible(true);
+    } catch {
+      if (displayRef.current === null) setStatsVisible(false);
+    }
+  }, [saveSeen]);
+
+  useEffect(() => {
+    refreshStats();
+    const id = setInterval(refreshStats, 45000);
+    return () => clearInterval(id);
+  }, [refreshStats]);
 
   const primaryStyle: React.CSSProperties = {
     width: '100%',
@@ -396,6 +472,20 @@ export default function App() {
             </div>
           </section>
         </main>
+        {statsVisible && displayCount !== null && (
+          <div style={styles.counterBlock} className="anim-in anim-delay-3">
+            <div
+              className={pulse ? 'pulse' : ''}
+              style={{ ...styles.counterNumber, fontVariantNumeric: 'tabular-nums' }}
+            >
+              {displayCount.toLocaleString('en-US')}
+            </div>
+            <div style={styles.counterLabelRow}>
+              <span style={styles.liveDot} className="live-dot" />
+              <Text as="span" style={styles.counterLabel}>files transferred</Text>
+            </div>
+          </div>
+        )}
         <div style={styles.trustRow} className="anim-in anim-delay-3">
           <span>No account needed</span>
           <span style={styles.dot}>·</span>
@@ -784,5 +874,34 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 12,
     width: '100%',
     marginTop: 8,
+  },
+  counterBlock: {
+    marginTop: 28,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 6,
+  },
+  counterNumber: {
+    fontSize: 52,
+    fontWeight: 700,
+    lineHeight: 1,
+    color: '#141414',
+  },
+  counterLabelRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    background: '#2E9E5B',
+    display: 'inline-block',
+  },
+  counterLabel: {
+    fontSize: 13,
+    color: '#6F6F6F',
   },
 };

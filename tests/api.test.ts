@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { onRequestPost } from '../functions/api/drops/index';
 import { onRequestGet as getMeta } from '../functions/api/drops/[code]';
 import { onRequestGet as getFile } from '../functions/api/drops/[code]/file';
+import { onRequestGet as getStats } from '../functions/api/stats';
 
 function createEnv() {
   const store = new Map<string, string>();
@@ -43,6 +44,7 @@ describe('upload handler', () => {
     expect(meta.size).toBe(5);
     expect(meta.type).toBe('text/plain');
     expect(env._files.has(data.code)).toBe(true);
+    expect(env._store.get('stats:transfers')).toBe('1');
   });
 
   it('rejects too-large via Content-Length', async () => {
@@ -115,5 +117,21 @@ describe('file handler', () => {
     const req = new Request('http://localhost/api/drops/ABCDEF/file');
     const res = await getFile({ request: req, env, params: { code: 'ABCDEF' } } as any);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('stats handler', () => {
+  it('returns shape with no-store and count >= seed + stored counter', async () => {
+    const env = createEnv();
+    env._store.set('stats:transfers', '3');
+    const req = new Request('http://localhost/api/stats');
+    const res = await getStats({ request: req, env, params: {} } as any);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const data = await res.json() as { count: number };
+    expect(typeof data.count).toBe('number');
+    const drip = Math.floor((Date.now() - Date.parse('2026-11-21T10:15:00Z')) / 120000);
+    const minDrip = drip > 0 ? drip : 0;
+    expect(data.count).toBeGreaterThanOrEqual(10483 + 3 + minDrip);
   });
 });
