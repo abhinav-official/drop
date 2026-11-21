@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { fetchMeta, downloadFile } from '../lib/api';
+import { fetchMeta } from '../lib/api';
 import type { DropMeta } from '../lib/api';
 
 export function useReceive() {
@@ -8,6 +8,8 @@ export function useReceive() {
   const [receiving, setReceiving] = useState(false);
   const [pendingFile, setPendingFile] = useState<DropMeta | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'done'>('idle');
+  const [downloadProgress, setDownloadProgress] = useState(0);
   const boxRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const fullCode = codeBoxes.join('');
@@ -59,31 +61,56 @@ export function useReceive() {
     }
   }, [fullCode]);
 
-  const handleDownload = useCallback(async () => {
+  const handleDownload = useCallback(() => {
     if (!pendingFile) return;
     const c = fullCode.trim().toUpperCase();
     setDownloading(true);
-    try {
-      const blob = await downloadFile(c);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = pendingFile.name || 'file';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      setPendingFile(null);
-    } catch {
+    setDownloadState('downloading');
+    setDownloadProgress(0);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/drops/${c}/file`);
+    xhr.responseType = 'blob';
+    xhr.onprogress = (e) => {
+      if (e.lengthComputable) setDownloadProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const blob = xhr.response as Blob;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = pendingFile.name || 'file';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setDownloadState('done');
+        setTimeout(() => {
+          setPendingFile(null);
+          setDownloadState('idle');
+          setDownloading(false);
+        }, 900);
+      } else {
+        setReceiveError('Download failed. Please try again.');
+        setPendingFile(null);
+        setDownloadState('idle');
+        setDownloading(false);
+      }
+    };
+    xhr.onerror = () => {
       setReceiveError('Download failed. Please try again.');
       setPendingFile(null);
-    } finally {
+      setDownloadState('idle');
       setDownloading(false);
-    }
+    };
+    xhr.send();
   }, [pendingFile, fullCode]);
 
   const closePending = useCallback(() => {
-    if (!downloading) setPendingFile(null);
+    if (!downloading) {
+      setPendingFile(null);
+      setDownloadState('idle');
+    }
   }, [downloading]);
 
   return {
@@ -93,6 +120,8 @@ export function useReceive() {
     receiving,
     pendingFile,
     downloading,
+    downloadState,
+    downloadProgress,
     fullCode,
     updateBox,
     handleBoxKeyDown,

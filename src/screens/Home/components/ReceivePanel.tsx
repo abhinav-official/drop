@@ -43,6 +43,8 @@ export function ReceivePanel({ receive }: ReceivePanelProps) {
         <ReceiveModal
           pendingFile={receive.pendingFile}
           downloading={receive.downloading}
+          downloadState={receive.downloadState}
+          downloadProgress={receive.downloadProgress}
           onClose={receive.closePending}
           onDownload={receive.handleDownload}
         />

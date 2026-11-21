@@ -1,5 +1,4 @@
-import { useState, useCallback } from 'react';
-import { uploadFile } from '../lib/api';
+import { useState, useCallback, useRef } from 'react';
 
 export type SendState =
   | { kind: 'idle' }
@@ -13,6 +12,7 @@ export function useSend(onUploaded?: () => void) {
   const [file, setFile] = useState<File | null>(null);
   const [sendState, setSendState] = useState<SendState>({ kind: 'idle' });
   const [progress, setProgress] = useState(0);
+  const xhrRef = useRef<XMLHttpRequest | null>(null);
 
   const onFile = useCallback((f: File | null) => {
     if (!f) return;
@@ -29,14 +29,36 @@ export function useSend(onUploaded?: () => void) {
     if (!file) return;
     setSendState({ kind: 'sending' });
     setProgress(0);
-    try {
-      const data = await uploadFile(file, setProgress);
-      setSendState({ kind: 'done', code: data.code });
-      onUploaded?.();
-    } catch {
-      setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
-    }
+    const xhr = new XMLHttpRequest();
+    xhrRef.current = xhr;
+    xhr.open('POST', '/api/drops');
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText) as { code: string };
+          setSendState({ kind: 'done', code: data.code });
+          onUploaded?.();
+        } catch {
+          setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+        }
+      } else {
+        setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+      }
+    };
+    xhr.onerror = () => setSendState({ kind: 'error', message: 'Upload failed. Please try again.' });
+    xhr.onabort = () => setSendState({ kind: 'idle' });
+    xhr.send(file);
   }, [file, onUploaded]);
+
+  const cancelUpload = useCallback(() => {
+    xhrRef.current?.abort();
+    xhrRef.current = null;
+  }, []);
 
   const reset = useCallback(() => {
     setFile(null);
@@ -44,5 +66,5 @@ export function useSend(onUploaded?: () => void) {
     setProgress(0);
   }, []);
 
-  return { file, setFile, sendState, progress, onFile, handleSend, reset };
+  return { file, setFile, sendState, progress, onFile, handleSend, cancelUpload, reset };
 }

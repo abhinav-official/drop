@@ -35,6 +35,7 @@ export function HomeScreen({ send, receive, counter }: HomeScreenProps) {
             progress={send.progress}
             onFile={send.onFile}
             onSend={send.handleSend}
+            onCancelUpload={send.cancelUpload}
             onReset={send.reset}
           />
           <ReceivePanel receive={receive} />
