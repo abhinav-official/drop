@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
+import { Dialog } from '@astryxdesign/core/Dialog';
 import { Dropzone } from './Dropzone';
-import { CheckIcon } from './BrandMark';
+import { CheckIcon, CloseIcon } from './BrandMark';
 import type { SendState } from '../hooks/useSend';
 
 interface SendPanelProps {
@@ -16,6 +18,7 @@ interface SendPanelProps {
 }
 
 export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, onReset }: SendPanelProps) {
+  const [helpOpen, setHelpOpen] = useState(false);
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
@@ -37,7 +40,29 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
         </div>
       ) : (
         <>
-          <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Send a file</Heading>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Send a file</Heading>
+            <button type="button" aria-label="What can I send?" onClick={() => setHelpOpen(true)} style={{ width: 22, height: 22, borderRadius: 11, border: '1px solid #E6E4DF', background: '#FFFFFF', color: '#6F6F6F', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>?</button>
+          </div>
+          {helpOpen && (
+            <Dialog isOpen={true} onOpenChange={(open) => { if (!open) setHelpOpen(false); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
+              <div style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <button type="button" aria-label="Close" onClick={() => setHelpOpen(false)} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
+                  <CloseIcon />
+                </button>
+                <Text as="h3" style={{ fontSize: 16, fontWeight: 600, margin: 0, paddingRight: 24 }}>What can I send?</Text>
+                <div>
+                  <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Supported</Text>
+                  <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>All file types, no restrictions: documents (PDF, DOC, TXT), images (JPG, PNG, GIF), archives (ZIP, RAR), audio (MP3, WAV), video (MP4, MOV), code and scripts, and anything else. One file per drop, up to 100 MB.</Text>
+                </div>
+                <div>
+                  <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Not supported</Text>
+                  <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>Files over 100 MB, folders (zip a folder into one archive first), and multiple files at once (zip them into a single file).</Text>
+                </div>
+                <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: '4px 0 0', lineHeight: 1.5, fontStyle: 'italic' }}>Need to send several files? Zip them into one archive, it counts as a single file up to 100 MB.</Text>
+              </div>
+            </Dialog>
+          )}
           <Dropzone file={file} onFile={onFile} onRemove={() => setFile(null)} />
           {sendState.kind === 'error' && <Text as="p" style={{ color: '#D32F2F', fontSize: 13, margin: 0 }}>{sendState.message}</Text>}
           {sendState.kind === 'sending' && (
