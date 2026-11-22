@@ -51,11 +51,11 @@ export function HomeScreen({ send, receive, counter }: HomeScreenProps) {
         <footer style={{ marginTop: 16, textAlign: 'center', color: '#6F6F6F', fontSize: 12, lineHeight: 1.6 }}>
           <p style={{ margin: 0 }}>drop is a free temporary file sharing tool. Send any file up to 100 MB with a 6-letter code, no account needed.</p>
           <p style={{ margin: '4px 0 0' }}>
-            <a href="/how-it-works.html" style={{ color: '#6F6F6F', textDecoration: 'none' }}>How it works</a>
+            <a href="/how-it-works" style={{ color: '#6F6F6F', textDecoration: 'none' }}>How it works</a>
             <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>
-            <a href="/wetransfer-alternative.html" style={{ color: '#6F6F6F', textDecoration: 'none' }}>WeTransfer alternative</a>
+            <a href="/wetransfer-alternative" style={{ color: '#6F6F6F', textDecoration: 'none' }}>WeTransfer alternative</a>
             <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>
-            <a href="/privacy.html" style={{ color: '#6F6F6F', textDecoration: 'none' }}>Privacy</a>
+            <a href="/privacy" style={{ color: '#6F6F6F', textDecoration: 'none' }}>Privacy</a>
           </p>
         </footer>
       </div>
