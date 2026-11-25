@@ -1,0 +1,13 @@
+{
+  "what": "Send a file with a 6-letter code.",
+  "why": "Sharing a file should need no account and no waiting.",
+  "whom": "Anyone with a file and a friend.",
+  "frozen_at": "2026-11-25T08:53:23.227Z",
+  "freezes": [
+    {
+      "at": "2026-11-25T08:53:23.227Z",
+      "why": "Sharing a file should need no account and no waiting.",
+      "note": "First freeze."
+    }
+  ]
+}
