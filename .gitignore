@@ -1,4 +1,5 @@
 node_modules
 dist
 .wrangler
-*.log
+*.loge2e/shots/
+e2e/.build/
