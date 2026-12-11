@@ -92,6 +92,8 @@ export interface SendOptions {
   resume?: boolean;
   /** Fires once have-ranges stand matched, resumed or not. */
   onResume?: (info: ResumeInfo) => void;
+  /** The receiver discarded a hash-failed partial; resending clean. */
+  onRestart?: (fileNames: string[]) => void;
   /** Cumulative bytes the receiver acks holding, this session. */
   onAck?: (ackedBytes: number) => void;
   /** Pause while unacked payload stands over this. Default 32 MiB. */
@@ -499,6 +501,7 @@ export async function sendFiles(
       if (fresh.length === 0) {
         throw new Error('receiver asked a repeat restart; giving up');
       }
+      options.onRestart?.(fresh.map((id) => manifest.files[id].name));
       for (const id of fresh) {
         restarted.add(id);
         // The partial stands discarded receiver-side; ack and have

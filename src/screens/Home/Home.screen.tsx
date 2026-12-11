@@ -9,7 +9,7 @@ import type { useHome } from './useHome';
 
 type HomeScreenProps = ReturnType<typeof useHome>;
 
-export function HomeScreen({ send, receive, counter }: HomeScreenProps) {
+export function HomeScreen({ send, receive, counter, directSend, directReceive }: HomeScreenProps) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAFAF8', color: '#141414', padding: 24, boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif', position: 'relative', overflow: 'hidden', backgroundImage: 'radial-gradient(ellipse at 30% 20%, rgba(224,62,0,0.08) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,180,80,0.10) 0%, transparent 60%), radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)' }}>
       <div aria-hidden="true" className="tiles" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
@@ -37,8 +37,9 @@ export function HomeScreen({ send, receive, counter }: HomeScreenProps) {
             onSend={send.handleSend}
             onCancelUpload={send.cancelUpload}
             onReset={send.reset}
+            direct={directSend}
           />
-          <ReceivePanel receive={receive} />
+          <ReceivePanel receive={receive} direct={directReceive} />
         </main>
         <TransfersCounter displayCount={counter.displayCount} statsVisible={counter.statsVisible} pulse={counter.pulse} />
         <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, flexWrap: 'wrap', color: '#6F6F6F', fontSize: 13 }} className="anim-in anim-delay-3">
@@ -46,10 +47,10 @@ export function HomeScreen({ send, receive, counter }: HomeScreenProps) {
           <span style={{ color: '#BFBFBF' }}>·</span>
           <span>Deletes in 24 hours</span>
           <span style={{ color: '#BFBFBF' }}>·</span>
-          <span>Up to 100 MB free</span>
+          <span>Code up to 100 MB · Direct any size</span>
         </div>
         <footer style={{ marginTop: 16, textAlign: 'center', color: '#6F6F6F', fontSize: 12, lineHeight: 1.6 }}>
-          <p style={{ margin: 0 }}>drop is a free temporary file sharing tool. Send any file up to 100 MB with a 6-letter code, no account needed.</p>
+          <p style={{ margin: 0 }}>drop is a free file sharing tool. Send with a 6-letter code up to 100 MB, or direct browser to browser at any size, no account needed.</p>
           <p style={{ margin: '4px 0 0' }}>
             <a href="/how-it-works" style={{ color: '#6F6F6F', textDecoration: 'none' }}>How it works</a>
             <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>

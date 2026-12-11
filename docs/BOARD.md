@@ -9,15 +9,14 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S6: Hybrid switch. Large files go P2P, small and offline stay on R2, one interface. Locks D-006 first.
+- S7: Tests and the cross-device check. Mac pull and test, then cross-device, 700 MB file included.
 
 ## Next
 
-- S7: Tests and the cross-device check.
+- S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
 
 ## Backlog
 
-- S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
 - S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
 
 ## Review
@@ -27,6 +26,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 ## Done
 
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
+- S6: Hybrid switch. Code and Direct modes in one interface, smart default above 25 MiB, live transfer detail both sides. Proof: 126 tests pass; interface end-to-end 32 MiB through the real screens, hash match, screenshots checked, 11 Dec 2026.
 - S5: Resume and streaming. Disk sinks (File System Access, OPFS, memory last resort), have-ranges resume, ack window, hash-fail restart. Proof: 112 tests pass; kill-at-40% end-to-end, 128 MiB, only missing chunks resent, hash match after resume, 11 Dec 2026.
 - S4: Sealed relay. Room object forwards sealed frames only, credit-window backpressure, direct-first path selection with relay fallback. Proof: 100 tests pass; forced-relay end-to-end 128 MiB, crypto on, hash match, 2,055 frames logged at the Worker with no plaintext marker or file name in any frame, 11 Dec 2026.
 - S3: Crypto. AES-GCM via WebCrypto, HKDF keys from the fragment secret, mutual proof before file names, sealed manifest and chunks, SHA-256 end to end. Proof: 84 tests pass; end-to-end 256 MiB hash match with crypto on, wrong-secret receiver refused before names move, 11 Dec 2026.
@@ -41,7 +41,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 - D-003: Relay form. Locked: edge relay in the Room Durable Object. Cloudflare TURN named as the speed upgrade.
 - D-004: Crypto layer. Locked: AES-GCM via WebCrypto, HKDF from the fragment secret.
 - D-005: Chunk and resume rules. Locked: 64 KiB chunks, 4/1 MiB backpressure marks, ack window in S5.
-- D-006: Size line between P2P and R2. Open.
+- D-006: Size line. Locked: user picks, smart default Direct above 25 MiB, Code disabled above 100 MiB.
 
 ## Rules
 

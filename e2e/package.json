@@ -3,11 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Scratch package for the S2 direct, S4 relay, and S5 resume proofs. Not an app dependency.",
+  "description": "Scratch package for the S2 direct, S4 relay, S5 resume, and S6 interface proofs. Not an app dependency.",
   "scripts": {
     "e2e": "node direct-transfer-e2e.mjs",
     "e2e:relay": "node relay-e2e.mjs",
-    "e2e:resume": "node resume-e2e.mjs"
+    "e2e:resume": "node resume-e2e.mjs",
+    "e2e:interface": "node interface-e2e.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",

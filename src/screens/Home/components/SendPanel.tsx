@@ -9,6 +9,10 @@ import type { SendState } from '../../../hooks/useSend';
 import { UploadModal } from './UploadModal';
 import { buildShareUrl } from '../../../lib/share';
 import { openAdLink } from '../../../lib/ads';
+import { decideMode, type SendMode } from '../../../lib/mode';
+import { ModeSwitch } from './ModeSwitch';
+import { DirectSendModal } from './DirectSendModal';
+import type { useDirectSend } from '../../../hooks/useDirectSend';
 
 interface SendPanelProps {
   file: File | null;
@@ -19,11 +23,15 @@ interface SendPanelProps {
   onSend: () => void;
   onCancelUpload: () => void;
   onReset: () => void;
+  direct: ReturnType<typeof useDirectSend>;
 }
 
-export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, onCancelUpload, onReset }: SendPanelProps) {
+export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, onCancelUpload, onReset, direct }: SendPanelProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [choice, setChoice] = useState<SendMode | null>(null);
+  const decision = file ? decideMode(file.size, choice) : null;
+  const directActive = direct.directSendState.kind !== 'idle';
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
@@ -42,28 +50,49 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
             <Text as="h3" style={{ fontSize: 16, fontWeight: 600, margin: 0, paddingRight: 24 }}>What can I send?</Text>
             <div>
               <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Supported</Text>
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>All file types, no restrictions: documents (PDF, DOC, TXT), images (JPG, PNG, GIF), archives (ZIP, RAR), audio (MP3, WAV), video (MP4, MOV), code and scripts, and anything else. One file per drop, up to 100 MB.</Text>
+              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>All file types, no restrictions: documents (PDF, DOC, TXT), images (JPG, PNG, GIF), archives (ZIP, RAR), audio (MP3, WAV), video (MP4, MOV), code and scripts, and anything else. One file per drop. Code mode holds up to 100 MB; Direct mode holds any size, browser to browser, both of you online.</Text>
             </div>
             <div>
               <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Not supported</Text>
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>Files over 100 MB, folders (zip a folder into one archive first), and multiple files at once (zip them into a single file).</Text>
+              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>Folders (zip a folder into one archive first) and multiple files at once (zip them into a single file). Code mode cannot hold files over 100 MB; those go Direct.</Text>
             </div>
-            <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: '4px 0 0', lineHeight: 1.5, fontStyle: 'italic' }}>Need to send several files? Zip them into one archive, it counts as a single file up to 100 MB.</Text>
+            <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: '4px 0 0', lineHeight: 1.5, fontStyle: 'italic' }}>Need to send several files? Zip them into one archive first.</Text>
           </div>
         </Dialog>
       )}
-      <Dropzone file={file} onFile={onFile} onRemove={() => setFile(null)} />
+      <Dropzone
+        file={file}
+        onFile={(f) => {
+          setChoice(null);
+          onFile(f);
+        }}
+        onRemove={() => {
+          setChoice(null);
+          setFile(null);
+        }}
+      />
+      {file && decision && !directActive && sendState.kind === 'idle' && (
+        <ModeSwitch decision={decision} onPick={setChoice} />
+      )}
       {sendState.kind === 'error' && <Text as="p" style={{ color: '#D32F2F', fontSize: 13, margin: 0 }}>{sendState.message}</Text>}
       <div style={{ marginTop: 'auto', width: '100%', display: 'block' }}>
         <Button
-          label="Get my code"
+          label={decision?.mode === 'direct' ? 'Get my link' : 'Get my code'}
           variant="primary"
           width="100%"
-          style={file && sendState.kind !== 'sending' ? primaryStyle : disabledPrimaryStyle}
-          onClick={() => { openAdLink('send'); onSend(); }}
-          isDisabled={!file || sendState.kind === 'sending'}
+          style={file && sendState.kind !== 'sending' && !directActive ? primaryStyle : disabledPrimaryStyle}
+          onClick={() => {
+            openAdLink('send');
+            if (file && decision?.mode === 'direct') void direct.startDirect(file);
+            else onSend();
+          }}
+          isDisabled={!file || sendState.kind === 'sending' || directActive}
         >
-          {sendState.kind === 'sending' ? `Uploading ${progress}%` : 'Get my code'}
+          {sendState.kind === 'sending'
+            ? `Uploading ${progress}%`
+            : decision?.mode === 'direct'
+              ? 'Get my link'
+              : 'Get my code'}
         </Button>
       </div>
       {file && sendState.kind !== 'idle' && (
@@ -91,6 +120,17 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
             setTimeout(() => setLinkCopied(false), 1500);
           }}
           linkCopied={linkCopied}
+        />
+      )}
+      {file && directActive && (
+        <DirectSendModal
+          file={file}
+          state={direct.directSendState as Exclude<typeof direct.directSendState, { kind: 'idle' }>}
+          onCancel={direct.cancelDirect}
+          onDone={() => {
+            direct.resetDirect();
+            onReset();
+          }}
         />
       )}
     </section>

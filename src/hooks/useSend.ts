@@ -16,17 +16,21 @@ export function useSend(onUploaded?: () => void) {
 
   const onFile = useCallback((f: File | null) => {
     if (!f) return;
-    if (f.size > MAX_BYTES) {
-      setSendState({ kind: 'error', message: 'File is too big. Maximum size is 100 MB.' });
-      setFile(null);
-      return;
-    }
+    // Any size stands picked; the mode switch (S6) routes it. Code
+    // mode holds up to MAX_BYTES, Direct holds any size.
     setFile(f);
     setSendState({ kind: 'idle' });
   }, []);
 
   const handleSend = useCallback(async () => {
     if (!file) return;
+    if (file.size > MAX_BYTES) {
+      setSendState({
+        kind: 'error',
+        message: 'Code holds up to 100 MB. This file goes direct.',
+      });
+      return;
+    }
     setSendState({ kind: 'sending' });
     setProgress(0);
     const xhr = new XMLHttpRequest();

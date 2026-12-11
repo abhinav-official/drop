@@ -5,20 +5,33 @@ import { CodeInput } from './CodeInput';
 import { ReceiveModal } from './ReceiveModal';
 import { openAdLink } from '../../../lib/ads';
 import type { useReceive } from '../../../hooks/useReceive';
+import type { useDirectReceive } from '../../../hooks/useDirectReceive';
+import { DirectReceivePanel } from './DirectReceivePanel';
 
 type ReceiveHook = ReturnType<typeof useReceive>;
 
 interface ReceivePanelProps {
   receive: ReceiveHook;
+  direct: ReturnType<typeof useDirectReceive>;
 }
 
-export function ReceivePanel({ receive }: ReceivePanelProps) {
+export function ReceivePanel({ receive, direct }: ReceivePanelProps) {
+  const directState = direct.directReceiveState;
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
   return (
     <section style={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 32px rgba(20,20,20,0.08)', minHeight: 0 }}>
       <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Get a file</Heading>
+      {directState.kind !== 'none' ? (
+        <DirectReceivePanel
+          state={directState}
+          onStart={() => void direct.startDirectReceive()}
+          onCancel={direct.cancelDirectReceive}
+          onDismiss={direct.dismissDirectReceive}
+        />
+      ) : (
+        <>
       <CodeInput
         codeBoxes={receive.codeBoxes}
         boxRefs={receive.boxRefs}
@@ -49,6 +62,8 @@ export function ReceivePanel({ receive }: ReceivePanelProps) {
           onClose={receive.closePending}
           onDownload={receive.handleDownload}
         />
+      )}
+        </>
       )}
     </section>
   );

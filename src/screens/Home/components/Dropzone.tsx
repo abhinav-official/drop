@@ -70,7 +70,7 @@ export function Dropzone({ file, onFile, onRemove }: DropzoneProps) {
             <UploadIcon />
           </div>
           <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop it here' : 'Drag your file here'}</Text>
-          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>or click to browse, up to 100 MB</Text>
+          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>or click to browse. Code up to 100 MB, Direct any size</Text>
         </div>
       )}
     </div>

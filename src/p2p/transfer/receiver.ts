@@ -90,6 +90,8 @@ export interface ReceiveOptions {
   resumeStore?: ResumeStore;
   /** Fires once the manifest stands matched against held ranges. */
   onResume?: (info: ResumeInfo) => void;
+  /** A resumed partial failed its hash and restarted clean (S5). */
+  onRestart?: (fileNames: string[]) => void;
   /** Ack every this many bytes received. Default 4 MiB. */
   ackEveryBytes?: number;
 }
@@ -416,6 +418,9 @@ export function receiveFiles(
             state.blob = null;
           }
           await persist();
+          options.onRestart?.(
+            restartIds.map((id) => files!.get(id)!.entry.name),
+          );
           sendAck();
           sendSealed(FrameKind.Restart, { type: 'restart', ids: restartIds });
           return;
