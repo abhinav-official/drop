@@ -28,6 +28,7 @@ export function ModeSwitch({ decision, onPick }: ModeSwitchProps) {
     <div
       role="radiogroup"
       aria-label="Send mode"
+      className="mode-switch"
       style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
     >
       {OPTIONS.map((option) => {
@@ -40,6 +41,7 @@ export function ModeSwitch({ decision, onPick }: ModeSwitchProps) {
             role="radio"
             aria-checked={selected}
             disabled={disabled}
+            className="mode-option"
             data-mode={option.mode}
             onClick={() => onPick(option.mode)}
             style={{
@@ -47,7 +49,8 @@ export function ModeSwitch({ decision, onPick }: ModeSwitchProps) {
               border: selected ? '2px solid #E03E00' : '1px solid #E6E4DF',
               borderRadius: 12,
               background: selected ? 'rgba(224,62,0,0.06)' : '#FFFFFF',
-              padding: '12px 14px',
+              padding: '14px 14px',
+              minHeight: 76,
               cursor: disabled ? 'not-allowed' : 'pointer',
               opacity: disabled ? 0.55 : 1,
               fontFamily: 'inherit',

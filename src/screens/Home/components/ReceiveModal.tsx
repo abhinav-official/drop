@@ -44,9 +44,9 @@ export function ReceiveModal({ pendingFile, downloading, downloadState, download
   const isDone = downloadState === 'done';
 
   return (
-    <Dialog isOpen={true} onOpenChange={(open) => { if (!open && !downloading) onClose(); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
-      <div style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-        <button type="button" aria-label="Close" onClick={onClose} disabled={downloading} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
+    <Dialog isOpen={true} onOpenChange={(open) => { if (!open && !downloading) onClose(); }} width={420} maxHeight="calc(100dvh - 32px)" purpose="info" padding={0} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
+      <div className="dialog-scroll" style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
+        <button type="button" aria-label="Close" onClick={onClose} disabled={downloading} className="modal-close" style={{ position: 'absolute', top: 8, right: 8, background: '#F5F3EF', border: 'none', cursor: 'pointer', color: '#141414', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <CloseIcon />
         </button>
         {isDone ? (

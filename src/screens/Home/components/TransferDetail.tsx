@@ -26,6 +26,7 @@ interface TransferDetailProps {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div
+      className="stat-row"
       style={{
         display: 'flex',
         justifyContent: 'space-between',
@@ -34,7 +35,7 @@ function Row({ label, value }: { label: string; value: string }) {
       }}
     >
       <span style={{ color: '#6F6F6F' }}>{label}</span>
-      <span style={{ color: '#141414', fontWeight: 500, textAlign: 'right' }}>
+      <span className="stat-value" style={{ color: '#141414', fontWeight: 500, textAlign: 'right' }}>
         {value}
       </span>
     </div>
@@ -72,6 +73,7 @@ export function TransferDetail({
         </div>
         <Text
           as="span"
+          className="transfer-percent"
           style={{
             fontSize: 22,
             fontWeight: 700,
@@ -84,6 +86,7 @@ export function TransferDetail({
           {formatPercent(percent)}
         </Text>
       </div>
+      <div className="transfer-stats">
       <Row
         label={direction === 'upload' ? 'Uploaded' : 'Downloaded'}
         value={
@@ -105,6 +108,7 @@ export function TransferDetail({
           value={`${formatSize(resume.haveBytes)} already held`}
         />
       ) : null}
+      </div>
       <FileProgressList files={files} />
       {notice ? (
         <Text

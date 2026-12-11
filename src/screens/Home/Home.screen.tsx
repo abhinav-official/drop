@@ -11,7 +11,7 @@ type HomeScreenProps = ReturnType<typeof useHome>;
 
 export function HomeScreen({ send, receive, counter, directSend, directReceive }: HomeScreenProps) {
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAFAF8', color: '#141414', padding: 24, boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif', position: 'relative', overflow: 'hidden', backgroundImage: 'radial-gradient(ellipse at 30% 20%, rgba(224,62,0,0.08) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,180,80,0.10) 0%, transparent 60%), radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)' }}>
+    <div className="drop-shell" style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAFAF8', color: '#141414', padding: 24, boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif', position: 'relative', overflow: 'hidden', backgroundImage: 'radial-gradient(ellipse at 30% 20%, rgba(224,62,0,0.08) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,180,80,0.10) 0%, transparent 60%), radial-gradient(ellipse at center, #FAFAF8 0%, #F2F1ED 100%)' }}>
       <div aria-hidden="true" className="tiles" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
         <span style={{ position: 'absolute', background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#6F6F6F', opacity: 0.5, boxShadow: '0 2px 8px rgba(20,20,20,0.04)', top: '12%', left: '6%', transform: 'rotate(-8deg)' }}>.pdf</span>
         <span style={{ position: 'absolute', background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#6F6F6F', opacity: 0.5, boxShadow: '0 2px 8px rgba(20,20,20,0.04)', top: '22%', right: '8%', transform: 'rotate(6deg)' }}>.jpg</span>
@@ -19,13 +19,13 @@ export function HomeScreen({ send, receive, counter, directSend, directReceive }
         <span style={{ position: 'absolute', background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 8, padding: '6px 12px', fontSize: 12, color: '#6F6F6F', opacity: 0.5, boxShadow: '0 2px 8px rgba(20,20,20,0.04)', bottom: '12%', right: '6%', transform: 'rotate(-5deg)' }}>.mp4</span>
       </div>
       <div style={{ width: '100%', maxWidth: 980, position: 'relative', zIndex: 1 }}>
-        <header style={{ marginBottom: 24 }} className="anim-in">
+        <header style={{ marginBottom: 24 }} className="anim-in drop-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <BrandMark size={28} />
             <Text as="span" style={{ fontSize: 28, fontWeight: 700, display: 'block', lineHeight: 1, letterSpacing: '-0.01em' }}>drop</Text>
           </div>
-          <Text as="h1" style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '8px 0 0', color: '#141414' }}>Send any file with a 6-letter code.</Text>
-          <Text as="p" style={{ fontSize: 17, color: '#6F6F6F', margin: '10px 0 0', lineHeight: 1.4 }}>No accounts. No links to lose. It deletes itself in 24 hours.</Text>
+          <Text as="h1" className="drop-title" style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '8px 0 0', color: '#141414' }}>Send any file with a 6-letter code.</Text>
+          <Text as="p" className="drop-subtitle" style={{ fontSize: 17, color: '#6F6F6F', margin: '10px 0 0', lineHeight: 1.4 }}>No accounts. No links to lose. It deletes itself in 24 hours.</Text>
         </header>
         <main className="drop-main" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'stretch' }}>
           <SendPanel

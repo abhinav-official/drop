@@ -22,7 +22,7 @@ const primaryStyle: React.CSSProperties = {
   border: 'none',
 };
 const secondaryStyle: React.CSSProperties = {
-  height: 40,
+  height: 48,
   borderRadius: 8,
   background: '#FFFFFF',
   color: '#141414',
@@ -55,7 +55,7 @@ export function DirectReceivePanel({
   return (
     <div
       data-testid="direct-receive"
-      style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center', width: '100%', minWidth: 0 }}
     >
       {state.kind === 'ready' ? (
         <>
@@ -80,7 +80,7 @@ export function DirectReceivePanel({
             must keep their tab open while it moves.
           </Text>
           {state.partialBytes > 0 ? (
-            <Text as="p" style={{ fontSize: 13, color: '#141414', margin: 0, lineHeight: 1.5 }}>
+            <Text as="p" style={{ fontSize: 13, color: '#141414', margin: 0, lineHeight: 1.5, maxWidth: '100%', overflowWrap: 'anywhere' }}>
               {formatSize(state.partialBytes)} already on this device
               {state.partialNames.length
                 ? ` (${state.partialNames.join(', ')})`
@@ -105,7 +105,7 @@ export function DirectReceivePanel({
                 : 'Receiving directly'}
           </Text>
           {state.files.length > 0 ? (
-            <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
+            <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, maxWidth: '100%', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
               {state.files.length === 1
                 ? state.files[0].name
                 : `${state.files.length} files`}{' '}
@@ -187,7 +187,7 @@ export function DirectReceivePanel({
                 label={`Save ${file.entry.name}`}
                 variant="primary"
                 width="100%"
-                style={primaryStyle}
+                style={{ ...primaryStyle, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 16px' }}
                 onClick={() => saveFile(file.blob, file.entry.name)}
               >
                 {state.files.length === 1

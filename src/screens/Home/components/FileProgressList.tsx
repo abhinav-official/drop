@@ -12,6 +12,7 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
   return (
     <div
       data-testid="file-progress-list"
+      className="file-list-scroll"
       style={{
         width: '100%',
         display: 'flex',
@@ -26,6 +27,7 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
         <div
           key={file.id}
           data-file-state={file.state}
+          className="file-row"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -74,7 +76,7 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
           >
             {file.name}
           </Text>
-          <Text as="span" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0 }}>
+          <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0 }}>
             {formatSize(file.size)}
           </Text>
           <Text

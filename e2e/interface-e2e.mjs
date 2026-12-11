@@ -178,6 +178,48 @@ async function waitForText(page, needle, timeoutMs, label) {
   throw new Error(`timed out waiting for "${needle}" on ${label}`);
 }
 
+
+/** UX proof helpers: overflow, tap targets, modal scroll. */
+async function horizontalOverflow(page) {
+  return page.evaluate(() => {
+    const doc = document.documentElement;
+    const offenders = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && (rect.right > window.innerWidth + 1 || rect.left < -1)) {
+        offenders.push(
+          `${el.tagName.toLowerCase()}.${el.className?.toString().slice(0, 40)} right=${Math.round(rect.right)}`,
+        );
+        if (offenders.length >= 5) break;
+      }
+    }
+    return {
+      scrollWidth: Math.max(doc.scrollWidth, document.body.scrollWidth),
+      innerWidth: window.innerWidth,
+      offenders,
+    };
+  });
+}
+
+async function smallTapTargets(page, scopeSelector) {
+  return page.evaluate((scope) => {
+    const root = scope ? document.querySelector(scope) : document;
+    if (!root) return ['scope missing'];
+    const small = [];
+    for (const el of root.querySelectorAll('button, input, [role="button"], [role="radio"]')) {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (rect.width === 0 || style.visibility === 'hidden' || style.display === 'none') continue;
+      if (rect.height < 44 || rect.width < 24) {
+        small.push(
+          `${el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24)} ${Math.round(rect.width)}x${Math.round(rect.height)}`,
+        );
+      }
+    }
+    return small;
+  }, scopeSelector);
+}
+
 await ensureWorker();
 
 console.log('building app with VITE_SIGNAL_URL=' + SIGNAL_BASE);
@@ -264,6 +306,21 @@ try {
   await senderPage.goto(`${origin}/${lever}`, { waitUntil: 'networkidle0' });
   await waitForText(senderPage, 'Send a file', 30_000, 'sender');
 
+  await senderPage.screenshot({ path: join(SHOTS, 'ux-home-desktop.png') });
+  await senderPage.setViewport({ width: 390, height: 844 });
+  await sleep(500);
+  await senderPage.screenshot({ path: join(SHOTS, 'ux-home-mobile.png') });
+  const homeOverflow = await horizontalOverflow(senderPage);
+  check(
+    'no horizontal overflow at 390px on home',
+    homeOverflow.scrollWidth <= homeOverflow.innerWidth + 1 && homeOverflow.offenders.length === 0,
+    JSON.stringify(homeOverflow),
+  );
+  const homeTargets = await smallTapTargets(senderPage, null);
+  check('home tap targets stand 44px or taller at 390px', homeTargets.length === 0, homeTargets.join(' | '));
+  await senderPage.setViewport({ width: 1280, height: 900 });
+  await sleep(400);
+
   const input = await senderPage.$('input[type="file"]');
   check('sender file input stands', Boolean(input));
   const multiple = await senderPage.evaluate(
@@ -335,11 +392,72 @@ try {
   await sleep(600);
   check('outside tap while waiting does not close the modal', await modalOpen(senderPage));
   await senderPage.screenshot({ path: join(SHOTS, 'after-desktop.png') });
+  await senderPage.screenshot({ path: join(SHOTS, 'ux-send-waiting-desktop.png') });
   // Width only: mobile emulation reloads the page in puppeteer.
   await senderPage.setViewport({ width: 390, height: 844 });
   await sleep(600);
   check('modal stands open at mobile width', await modalOpen(senderPage));
   await senderPage.screenshot({ path: join(SHOTS, 'after-mobile.png') });
+  await senderPage.screenshot({ path: join(SHOTS, 'ux-send-waiting-mobile.png') });
+  const modalOverflow = await horizontalOverflow(senderPage);
+  check(
+    'no horizontal overflow at 390px with modal open',
+    modalOverflow.scrollWidth <= modalOverflow.innerWidth + 1 && modalOverflow.offenders.length === 0,
+    JSON.stringify(modalOverflow),
+  );
+  const modalTargets = await smallTapTargets(senderPage, '[data-testid="direct-send-modal"]');
+  check('modal tap targets stand 44px or taller at 390px', modalTargets.length === 0, modalTargets.join(' | '));
+  // Short viewport: the modal body must scroll, header and the
+  // Hide/Cancel footer must stay reachable, nothing cut.
+  await senderPage.setViewport({ width: 390, height: 560 });
+  await sleep(500);
+  const scrollProof = await senderPage.evaluate(() => {
+    const scroller = document.querySelector('[data-testid="direct-send-scroll"]');
+    const modal = document.querySelector('[data-testid="direct-send-modal"]');
+    const cancel = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent.trim() === 'Cancel',
+    );
+    const close = document.querySelector('button[aria-label="Close"]');
+    if (!scroller || !modal || !cancel || !close) return null;
+    const before = {
+      scrollHeight: scroller.scrollHeight,
+      clientHeight: scroller.clientHeight,
+      modalBottom: Math.round(modal.getBoundingClientRect().bottom),
+      cancelBottom: Math.round(cancel.getBoundingClientRect().bottom),
+      closeTop: Math.round(close.getBoundingClientRect().top),
+    };
+    scroller.scrollTop = scroller.scrollHeight;
+    return {
+      ...before,
+      scrolledTo: scroller.scrollTop,
+      cancelBottomAfter: Math.round(cancel.getBoundingClientRect().bottom),
+      closeTopAfter: Math.round(close.getBoundingClientRect().top),
+      innerHeight: window.innerHeight,
+    };
+  });
+  check(
+    'modal body scrolls at short height',
+    Boolean(scrollProof) && scrollProof.scrollHeight > scrollProof.clientHeight && scrollProof.scrolledTo > 0,
+    JSON.stringify(scrollProof),
+  );
+  check(
+    'modal footer Cancel stands reachable inside the viewport',
+    Boolean(scrollProof) &&
+      scrollProof.cancelBottom <= scrollProof.innerHeight &&
+      scrollProof.cancelBottomAfter <= scrollProof.innerHeight,
+    JSON.stringify(scrollProof),
+  );
+  check(
+    'modal header close stands reachable while body scrolls',
+    Boolean(scrollProof) && scrollProof.closeTop >= 0 && scrollProof.closeTopAfter >= 0,
+    JSON.stringify(scrollProof),
+  );
+  check(
+    'modal stands inside the viewport at short height',
+    Boolean(scrollProof) && scrollProof.modalBottom <= scrollProof.innerHeight + 1,
+    JSON.stringify(scrollProof),
+  );
+  await senderPage.screenshot({ path: join(SHOTS, 'ux-send-waiting-mobile-short.png') });
   await senderPage.setViewport({ width: 1280, height: 900 });
   await sleep(400);
 
@@ -378,6 +496,20 @@ try {
   await receiverPage.goto(receiverUrl, { waitUntil: 'networkidle0' });
   await waitForText(receiverPage, 'A direct transfer is coming to you', 30_000, 'receiver');
   check('receiver link landing stands', true);
+  await receiverPage.screenshot({ path: join(SHOTS, 'ux-receive-desktop.png') });
+  await receiverPage.setViewport({ width: 390, height: 844 });
+  await sleep(500);
+  await receiverPage.screenshot({ path: join(SHOTS, 'ux-receive-mobile.png') });
+  const receiveOverflow = await horizontalOverflow(receiverPage);
+  check(
+    'no horizontal overflow at 390px on receive panel',
+    receiveOverflow.scrollWidth <= receiveOverflow.innerWidth + 1 && receiveOverflow.offenders.length === 0,
+    JSON.stringify(receiveOverflow),
+  );
+  const receiveTargets = await smallTapTargets(receiverPage, null);
+  check('receive tap targets stand 44px or taller at 390px', receiveTargets.length === 0, receiveTargets.join(' | '));
+  await receiverPage.setViewport({ width: 1280, height: 900 });
+  await sleep(400);
   await receiverPage.evaluate(() => {
     const buttons = [...document.querySelectorAll('button')];
     const target = buttons.find((b) => b.textContent.trim() === 'Receive');
@@ -420,8 +552,46 @@ try {
             rows,
           };
         });
+        if ((visual[label]?.painted ?? 0) === 0) {
+          // Canvas redraw can race the sample; resample once settled.
+          await sleep(500);
+          visual[label] = await page.evaluate(() => {
+            const canvas = document.querySelector('[data-testid="transfer-visual"]');
+            if (!canvas) return null;
+            const ctx = canvas.getContext('2d');
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let painted = 0;
+            for (let i = 3; i < pixels.length; i += 16) {
+              if (pixels[i] > 0) painted += 1;
+            }
+            const rows = [...document.querySelectorAll('[data-file-state]')].map(
+              (row) => row.getAttribute('data-file-state'),
+            );
+            return {
+              phase: canvas.getAttribute('data-phase'),
+              motion: canvas.getAttribute('data-motion'),
+              painted,
+              rows,
+            };
+          });
+        }
         listSeen[label] = sources.every((source) => text.includes(source.name));
         await page.screenshot({ path: join(SHOTS, `${label}-mid.png`) });
+        await page.screenshot({
+          path: join(SHOTS, label === 'sender' ? 'ux-send-mid-desktop.png' : 'ux-receive-mid-desktop.png'),
+        });
+        await page.setViewport({ width: 390, height: 844 });
+        await sleep(400);
+        await page.screenshot({
+          path: join(SHOTS, label === 'sender' ? 'ux-send-mid-mobile.png' : 'ux-receive-mid-mobile.png'),
+        });
+        const midOverflow = await horizontalOverflow(page);
+        check(
+          `no horizontal overflow at 390px mid-transfer ${label}`,
+          midOverflow.scrollWidth <= midOverflow.innerWidth + 1 && midOverflow.offenders.length === 0,
+          JSON.stringify(midOverflow),
+        );
+        await page.setViewport({ width: 1280, height: 900 });
         shot[label] = true;
         console.log(`[${label}] mid-transfer screenshot at ${percent}%`);
       }

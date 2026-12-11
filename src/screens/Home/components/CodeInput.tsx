@@ -9,7 +9,7 @@ interface CodeInputProps {
 
 export function CodeInput({ codeBoxes, boxRefs, updateBox, handleBoxKeyDown, handleBoxPaste }: CodeInputProps) {
   return (
-    <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+    <div className="code-input-row" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
       {codeBoxes.map((v, i) => (
         <input
           key={i}
@@ -25,8 +25,8 @@ export function CodeInput({ codeBoxes, boxRefs, updateBox, handleBoxKeyDown, han
           onPaste={handleBoxPaste}
           aria-label={`Code character ${i + 1}`}
           style={{
-            width: 48,
             height: 56,
+            padding: 0,
             border: '1px solid #E6E4DF',
             borderRadius: 8,
             textAlign: 'center',

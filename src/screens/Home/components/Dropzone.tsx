@@ -46,6 +46,11 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
 
   return (
     <div
+      className="dropzone"
+      role="button"
+      tabIndex={0}
+      aria-label="Pick files to send"
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
       style={style}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -74,26 +79,26 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
             </Text>
             <button
               type="button"
-              style={{ background: 'transparent', border: 'none', fontSize: 13, cursor: 'pointer', color: '#6F6F6F', padding: 4 }}
+              className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 13, cursor: 'pointer', color: '#6F6F6F', padding: '0 8px', margin: '-8px -8px -8px 0' }}
               onClick={(e) => { e.stopPropagation(); onClear(); }}
               aria-label="Remove all files"
             >
               Clear
             </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 132, overflowY: 'auto' }}>
+          <div className="file-list-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 168, overflowY: 'auto' }}>
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${file.size}-${index}`}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF' }}
+                className="file-row" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF' }}
               >
                 <Text as="span" style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {file.name}
                 </Text>
-                <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>{formatSize(file.size)}</Text>
+                <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0 }}>{formatSize(file.size)}</Text>
                 <button
                   type="button"
-                  style={{ background: 'transparent', border: 'none', fontSize: 16, lineHeight: 1, cursor: 'pointer', color: '#6F6F6F', padding: 2 }}
+                  className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 18, lineHeight: 1, cursor: 'pointer', color: '#6F6F6F', padding: 0, flexShrink: 0 }}
                   onClick={(e) => { e.stopPropagation(); onRemove(index); }}
                   aria-label={`Remove ${file.name}`}
                 >
@@ -112,7 +117,7 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
             <UploadIcon />
           </div>
           <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop them here' : 'Drag your files here'}</Text>
-          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center' }}>or click to browse, many at once. Code one file up to 100 MB, Direct the whole set, any size</Text>
+          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center', lineHeight: 1.5, maxWidth: 340 }}>or click to browse, many at once. Code one file up to 100 MB, Direct the whole set, any size</Text>
         </div>
       )}
     </div>

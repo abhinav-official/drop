@@ -27,7 +27,7 @@ const primaryStyle: React.CSSProperties = {
   fontWeight: 600,
 };
 const secondaryStyle: React.CSSProperties = {
-  height: 44,
+  height: 48,
   borderRadius: 10,
   background: '#FFFFFF',
   color: '#141414',
@@ -110,8 +110,9 @@ export function DirectSendModal({
         if (!open) requestClose();
       }}
       width={440}
+      maxHeight="calc(100dvh - 32px)"
       purpose={isLive ? 'form' : 'info'}
-      padding={6}
+      padding={0}
       style={{
         border: 'none',
         outline: 'none',
@@ -122,51 +123,18 @@ export function DirectSendModal({
     >
       <div
         data-testid="direct-send-modal"
+        className="modal-shell"
         style={{
-          position: 'relative',
           background: '#FFFFFF',
           borderRadius: 20,
-          padding: '28px 24px 24px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          gap: 16,
-          textAlign: 'center',
-          maxHeight: 'calc(100dvh - 48px)',
-          overflowY: 'auto',
         }}
       >
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={requestClose}
-          style={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            width: 36,
-            height: 36,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#F5F3EF',
-            border: 'none',
-            cursor: 'pointer',
-            color: '#141414',
-            padding: 0,
-            borderRadius: 18,
-          }}
-        >
-          <CloseIcon />
-        </button>
         <div
+          className="modal-header"
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            width: '100%',
-            paddingRight: 44,
-            boxSizing: 'border-box',
           }}
         >
           <FileIcon />
@@ -196,7 +164,26 @@ export function DirectSendModal({
               {formatSize(totalBytes)} · direct, nothing stored
             </Text>
           </div>
+          <button
+            type="button"
+            aria-label="Close"
+            className="modal-close"
+            onClick={requestClose}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#F5F3EF',
+              border: 'none',
+              cursor: 'pointer',
+              color: '#141414',
+              padding: 0,
+            }}
+          >
+            <CloseIcon />
+          </button>
         </div>
+        <div className="modal-scroll" data-testid="direct-send-scroll">
 
         {isDone ? (
           <>
@@ -238,19 +225,11 @@ export function DirectSendModal({
               phase="done"
               files={state.files}
             />
-            <Button label="Done" variant="primary" width="100%" style={primaryStyle} onClick={onDone}>
-              Done
-            </Button>
           </>
         ) : isError ? (
-          <>
-            <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0, lineHeight: 1.55 }}>
-              {state.message}
-            </Text>
-            <Button label="Close" variant="secondary" style={{ ...secondaryStyle, width: '100%', flex: 'none' }} onClick={onCancel}>
-              Close
-            </Button>
-          </>
+          <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0, lineHeight: 1.55 }}>
+            {state.message}
+          </Text>
         ) : (
           <>
             {code ? (
@@ -268,6 +247,7 @@ export function DirectSendModal({
               >
                 <div
                   data-testid="direct-code"
+                  className="direct-code"
                   style={{ fontSize: 44, fontWeight: 700, letterSpacing: '0.14em', lineHeight: 1, paddingLeft: '0.14em' }}
                 >
                   {code}
@@ -353,7 +333,19 @@ export function DirectSendModal({
               phase={state.phase === 'transferring' ? 'flowing' : 'searching'}
               files={state.files}
             />
-            {confirmingStop ? (
+          </>
+        )}
+        </div>
+        <div className="modal-footer">
+        {isDone ? (
+          <Button label="Done" variant="primary" width="100%" style={primaryStyle} onClick={onDone}>
+            Done
+          </Button>
+        ) : isError ? (
+          <Button label="Close" variant="secondary" style={{ ...secondaryStyle, width: '100%', flex: 'none' }} onClick={onCancel}>
+            Close
+          </Button>
+        ) : confirmingStop ? (
               <div
                 data-testid="stop-confirm"
                 style={{
@@ -406,8 +398,7 @@ export function DirectSendModal({
                 </Button>
               </div>
             )}
-          </>
-        )}
+        </div>
       </div>
     </Dialog>
   );

@@ -53,15 +53,15 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
   return (
-    <section style={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 32px rgba(20,20,20,0.08)', minHeight: 0 }}>
+    <section className="drop-panel" style={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 32px rgba(20,20,20,0.08)', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Send a file</Heading>
-        <button type="button" aria-label="What can I send?" onClick={() => setHelpOpen(true)} style={{ width: 22, height: 22, borderRadius: 11, border: '1px solid #E6E4DF', background: '#FFFFFF', color: '#6F6F6F', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>?</button>
+        <button type="button" aria-label="What can I send?" onClick={() => setHelpOpen(true)} className="icon-btn" style={{ width: 44, height: 44, borderRadius: 22, border: '1px solid #E6E4DF', background: '#FAF8F5', color: '#6F6F6F', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>?</button>
       </div>
       {helpOpen && (
-        <Dialog isOpen={true} onOpenChange={(open) => { if (!open) setHelpOpen(false); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
-          <div style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <button type="button" aria-label="Close" onClick={() => setHelpOpen(false)} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
+        <Dialog isOpen={true} onOpenChange={(open) => { if (!open) setHelpOpen(false); }} width={420} maxHeight="calc(100dvh - 32px)" purpose="info" padding={0} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
+          <div className="dialog-scroll" style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <button type="button" aria-label="Close" onClick={() => setHelpOpen(false)} className="modal-close" style={{ position: 'absolute', top: 8, right: 8, background: '#F5F3EF', border: 'none', cursor: 'pointer', color: '#141414', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <CloseIcon />
             </button>
             <Text as="h3" style={{ fontSize: 16, fontWeight: 600, margin: 0, paddingRight: 24 }}>What can I send?</Text>
@@ -146,6 +146,7 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
       {directActive && !modalOpen && (
         <div
           data-testid="live-session-bar"
+          className="live-bar"
           style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFF3EC', border: '1px solid #F5D9C8', borderRadius: 14, padding: '12px 14px' }}
         >
           <span style={{ width: 10, height: 10, borderRadius: 5, background: '#E03E00', flexShrink: 0 }} />
@@ -169,7 +170,7 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
           <Button
             label="Reopen"
             variant="primary"
-            style={{ height: 40, borderRadius: 10, background: '#E03E00', color: '#FFFFFF', border: 'none', padding: '0 18px', fontWeight: 600, flexShrink: 0 }}
+            className="live-bar-reopen" style={{ height: 48, borderRadius: 10, background: '#E03E00', color: '#FFFFFF', border: 'none', padding: '0 18px', fontWeight: 600, flexShrink: 0 }}
             onClick={() => setHiddenCode(null)}
           >
             Reopen
