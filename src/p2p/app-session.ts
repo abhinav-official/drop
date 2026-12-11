@@ -52,6 +52,7 @@ export type DirectErrorKind =
   | 'room-busy'
   | 'unreachable'
   | 'cannot-connect'
+  | 'insecure-context'
   | 'hash'
   | 'generic';
 
@@ -180,10 +181,46 @@ export class DirectError extends Error {
   }
 }
 
+/** Plain words where the page address cannot run Direct mode. */
+export const INSECURE_CONTEXT_WORDS =
+  'Direct mode needs a secure address. Open this page over https ' +
+  'or localhost. Code mode still works here.';
+
+/** The parts of the page environment the Direct guard reads. */
+export interface DirectCryptoEnv {
+  isSecureContext?: boolean;
+  crypto?: { subtle?: unknown } | null;
+}
+
+/**
+ * The sealed proof runs on WebCrypto. Browsers give crypto.subtle
+ * only in a secure context (https or localhost). On a plain http
+ * LAN address it stands missing, and without this guard the proof
+ * never runs and the interface waits at 0% with no error. Both
+ * sides check at session start and fail fast in plain words.
+ */
+export function directCryptoAvailable(
+  env: DirectCryptoEnv = globalThis,
+): boolean {
+  return env.isSecureContext === true && Boolean(env.crypto?.subtle);
+}
+
+/** Throw the plain insecure-context error where Direct cannot run. */
+export function assertDirectCryptoAvailable(
+  env: DirectCryptoEnv = globalThis,
+): void {
+  if (!directCryptoAvailable(env)) {
+    throw new DirectError('insecure-context', INSECURE_CONTEXT_WORDS);
+  }
+}
+
 /** Map wire errors to plain words for the interface. */
 export function plainDirectError(error: unknown): DirectError {
   if (error instanceof DirectError) return error;
   const message = error instanceof Error ? error.message : String(error);
+  if (/insecure|secure context|crypto\.subtle|subtle.*(undefined|missing|unavailable)/i.test(message)) {
+    return new DirectError('insecure-context', INSECURE_CONTEXT_WORDS);
+  }
   if (/proof failed|wrong secret/i.test(message)) {
     return new DirectError(
       'wrong-link',
@@ -323,6 +360,7 @@ export async function startDirectSend(
   callbacks: DirectCallbacks,
   options: DirectOptions = {},
 ): Promise<DirectSendStart> {
+  assertDirectCryptoAvailable();
   const code = generateCode(6, cryptoRandom);
   const secret = generateSecret();
   const link = buildShareLink(window.location.origin, code, secret);
@@ -498,6 +536,7 @@ export async function startDirectReceive(
   callbacks: DirectCallbacks,
   options: DirectOptions = {},
 ): Promise<DirectReceiveStart> {
+  assertDirectCryptoAvailable();
   let cancelled = false;
   let closeAll = () => undefined as void;
 
