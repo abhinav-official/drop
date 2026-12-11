@@ -9,15 +9,15 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S7: Tests and the cross-device check. Mac pull and test, then cross-device, 700 MB file included.
+- S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
 
 ## Next
 
-- S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
+- S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
 
 ## Backlog
 
-- S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
+- None.
 
 ## Review
 
@@ -25,6 +25,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Done
 
+- S7: Tests and the cross-device check. Proof: Mac tests 119 pass, interface and resume end-to-end direct pass on the Mac; cross-device Mac to phone, 717,986,609-byte file, live speed, ETA, duration and progress watched on the phone, SHA-256 match on both sides (`0d1e6b33…`), 11 Dec 2026. Faults found and fixed on the way: modal outside-tap close, insecure-address silent wait (now fails fast in plain words), modal scroll and mobile layout, animated rounded numbers.
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
 - S6: Hybrid switch. Code and Direct modes in one interface, smart default above 25 MiB, live transfer detail both sides. Proof: 126 tests pass; interface end-to-end 32 MiB through the real screens, hash match, screenshots checked, 11 Dec 2026.
 - S5: Resume and streaming. Disk sinks (File System Access, OPFS, memory last resort), have-ranges resume, ack window, hash-fail restart. Proof: 112 tests pass; kill-at-40% end-to-end, 128 MiB, only missing chunks resent, hash match after resume, 11 Dec 2026.
