@@ -8,7 +8,7 @@
 
 export type Role = 'sender' | 'receiver';
 
-export const NOTE_TYPES = ['offer', 'answer', 'ice', 'bye'] as const;
+export const NOTE_TYPES = ['offer', 'answer', 'ice', 'bye', 'relay'] as const;
 export type NoteType = (typeof NOTE_TYPES)[number];
 
 /** Hard cap on one frame. Connection notes sit far below this line. */
@@ -38,7 +38,9 @@ export type ErrorCode =
   | 'bad-frame'
   | 'frame-too-large'
   | 'type-not-allowed'
-  | 'peer-absent';
+  | 'peer-absent'
+  | 'relay-window'
+  | 'relay-cap';
 
 export interface ErrorFrame {
   type: 'error';
@@ -46,8 +48,18 @@ export interface ErrorFrame {
   message: string;
 }
 
-export type ClientFrame = HelloFrame | NoteFrame;
-export type ServerFrame = NoteFrame | PresenceFrame | ErrorFrame;
+/**
+ * Relay flow control (S4). The consuming peer grants window by
+ * cumulative consumed count. The room applies the grant to its
+ * accounting and forwards the frame to the sending peer.
+ */
+export interface RelayCreditFrame {
+  type: 'relay-credit';
+  consumed: number;
+}
+
+export type ClientFrame = HelloFrame | NoteFrame | RelayCreditFrame;
+export type ServerFrame = NoteFrame | PresenceFrame | ErrorFrame | RelayCreditFrame;
 
 export function isRole(value: unknown): value is Role {
   return value === 'sender' || value === 'receiver';
@@ -91,6 +103,13 @@ export function checkClientFrame(text: string): FrameCheck {
       return { ok: false, code: 'bad-frame', message: 'hello needs role sender or receiver' };
     }
     return { ok: true, frame: { type: 'hello', role } };
+  }
+  if (type === 'relay-credit') {
+    const consumed = (parsed as { consumed?: unknown }).consumed;
+    if (!Number.isSafeInteger(consumed) || (consumed as number) < 0) {
+      return { ok: false, code: 'bad-frame', message: 'relay-credit consumed is bad' };
+    }
+    return { ok: true, frame: { type: 'relay-credit', consumed: consumed as number } };
   }
   if (typeof type === 'string' && (NOTE_TYPES as readonly string[]).includes(type)) {
     return { ok: true, frame: parsed as NoteFrame };

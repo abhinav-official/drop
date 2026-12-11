@@ -15,7 +15,10 @@ Shipped in S1:
 The server half stands in `worker/` at the repo root: the `drop-signal`
 Worker, one Room object per code. Protocol: first frame declares role
 sender or receiver, one of each per room, notes relayed to the other peer
-only, type allowlist `offer` `answer` `ice` `bye`, 64 KB frame cap,
+only, type allowlist `offer` `answer` `ice` `bye` `relay`, 64 KB frame cap,
 presence frames on join and leave. The secret is never a parameter of the
 client, so it cannot leak into a frame. A typed code alone yields no
 secret; P2P mode needs the full link.
+
+S4 rides the same socket: binary frames carry sealed relay data and
+`relay-credit` frames carry flow control. See `../relay/README.md`.

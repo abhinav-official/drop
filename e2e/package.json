@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Scratch package for the S2 direct-transfer proof. Not an app dependency.",
+  "description": "Scratch package for the S2 direct and S4 relay proofs. Not an app dependency.",
   "scripts": {
-    "e2e": "node direct-transfer-e2e.mjs"
+    "e2e": "node direct-transfer-e2e.mjs",
+    "e2e:relay": "node relay-e2e.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
