@@ -1,8 +1,11 @@
 /**
  * Direct session for the interface (S6). One sender or receiver run:
- * signaling room, direct-first path selection with sealed relay
- * fallback, secure transfer with resume, live stats, plain-word
+ * signaling room, browser-to-browser connection only (D-007, no
+ * relay), secure transfer with resume, live stats, plain-word
  * errors. The panels hold state; this module holds the wire.
+ *
+ * The transfer waits for the connection. A generous connect timeout
+ * reports plainly at the end; the user can cancel at any time.
  *
  * The secret is made on the sender device and rides the link
  * fragment (D-001). It never enters a signaling frame.
@@ -10,9 +13,7 @@
 
 import { generateCode } from '../lib/code';
 import { signalUrl } from '../lib/config';
-import { connectTransport, type TransportPath } from './relay/path';
-import { signalingRelayLink } from './relay/transport';
-import { signalingNotes } from './peer/peer';
+import { createPeer, signalingNotes, transferChannel } from './peer/peer';
 import { connectSignaling, roomUrl, type SignalingClient } from './signaling/client';
 import { buildShareLink, generateSecret } from './signaling/secret';
 import type { PresenceEvent, Role } from './signaling/types';
@@ -31,8 +32,6 @@ import {
 import { chooseResumeStore } from './transfer/resume-store';
 import type { TransferStats } from './transfer/stats';
 
-export type { TransportPath };
-
 export type DirectPhase =
   | 'waiting'
   | 'connecting'
@@ -45,12 +44,14 @@ export type DirectErrorKind =
   | 'peer-left'
   | 'room-busy'
   | 'unreachable'
+  | 'cannot-connect'
   | 'hash'
   | 'generic';
 
 export interface DirectCallbacks {
   onPhase?: (phase: DirectPhase) => void;
-  onPath?: (path: TransportPath) => void;
+  /** Still connecting after a grace period: say so in plain words. */
+  onWaiting?: () => void;
   onStats?: (stats: TransferStats) => void;
   onResume?: (info: ResumeInfo) => void;
   onRestart?: (fileNames: string[]) => void;
@@ -59,12 +60,54 @@ export interface DirectCallbacks {
 }
 
 export interface DirectOptions {
-  /** Support lever: skip the direct attempt (VM proof, debugging). */
-  forceRelay?: boolean;
+  /**
+   * Support lever: inject ICE servers (VM e2e proof through a local
+   * stand-in, debugging). Production stands STUN only (D-007).
+   */
+  iceServers?: RTCIceServer[];
+  iceTransportPolicy?: RTCIceTransportPolicy;
+  /** Connect timeout. Default stands generous: the user asked to wait. */
+  connectTimeoutMs?: number;
   /** Support lever: force a receiver sink route. */
   sinkRoute?: 'opfs' | 'memory' | null;
   signalBase?: string;
 }
+
+/**
+ * Support lever from the address bar: ?turn=host:port points ICE at
+ * a local stand-in for the VM proof, where direct UDP stands
+ * blocked. No parameter, no lever: production never sets it.
+ */
+export function iceLeverFromUrl(): Pick<
+  DirectOptions,
+  'iceServers' | 'iceTransportPolicy'
+> {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const turn = params.get('turn');
+    if (!turn) return {};
+    return {
+      iceServers: [
+        {
+          urls: `turn:${turn}?transport=tcp`,
+          username: params.get('turnUser') ?? 'drop',
+          credential: params.get('turnPass') ?? 'drop-e2e',
+        },
+      ],
+      iceTransportPolicy: 'relay',
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Plain words while the direct connection still stands unmade. */
+export const WAITING_WORDS =
+  'Still trying to connect directly. Check both sides are online ' +
+  'and keep both tabs open. The same network helps.';
+
+const CONNECT_TIMEOUT_MS = 120_000;
+const WAITING_GRACE_MS = 15_000;
 
 export interface DirectHandle {
   cancel: () => void;
@@ -108,7 +151,15 @@ export function plainDirectError(error: unknown): DirectError {
       'The file failed its check and did not finish. Open the same link to try again.',
     );
   }
-  if (/channel closed|peer.*left|relay credit timed out|complete frame timed out/i.test(message)) {
+  if (/peer failed|connect timeout|ice connection failed|connection state failed/i.test(message)) {
+    return new DirectError(
+      'cannot-connect',
+      'The direct connection could not be made. Check both sides are ' +
+        'online and keep both tabs open. The same network helps. For ' +
+        'files up to 100 MB, Code mode works without a direct connection.',
+    );
+  }
+  if (/channel closed|peer.*left|complete frame timed out/i.test(message)) {
     return new DirectError(
       'peer-left',
       'The other side left. Reopen the same link to resume where it stopped.',
@@ -123,7 +174,6 @@ export function plainDirectError(error: unknown): DirectError {
 interface Side {
   client: SignalingClient;
   notes: ReturnType<typeof signalingNotes>;
-  relay: ReturnType<typeof signalingRelayLink>;
   /** Resolves when the peer stands in the room. */
   peerHere: Promise<void>;
   peerLeft: () => boolean;
@@ -136,7 +186,6 @@ async function connectSide(
   onPresence: (event: PresenceEvent) => void,
 ): Promise<Side> {
   const notes = signalingNotes();
-  const relay = signalingRelayLink();
   let left = false;
   let markHere!: () => void;
   const peerHere = new Promise<void>((resolve) => {
@@ -147,20 +196,54 @@ async function connectSide(
     role,
     {
       ...notes.handlers,
-      ...relay.handlers,
       onPresence: (event) => {
         notes.handlers.onPresence(event);
-        relay.handlers.onPresence(event);
         if (event === 'peer-present' || event === 'peer-joined') markHere();
         if (event === 'peer-left') left = true;
         onPresence(event);
       },
-      onClose: () => relay.handlers.onClose(),
     },
   );
   notes.attach(client);
-  relay.attach(client);
-  return { client, notes, relay, peerHere, peerLeft: () => left };
+  return { client, notes, peerHere, peerLeft: () => left };
+}
+
+interface Connected {
+  channel: ReturnType<typeof transferChannel>;
+  close: () => void;
+}
+
+/**
+ * Browser to browser, and wait for it (D-007). No fallback road:
+ * the peer connects, the generous timeout reports plainly, or the
+ * user cancels. After a grace period the interface says the wait
+ * stands, in plain words.
+ */
+async function connectDirect(
+  role: Role,
+  side: Side,
+  options: DirectOptions,
+  callbacks: DirectCallbacks,
+  registerClose: (close: () => void) => void,
+): Promise<Connected> {
+  const peer = createPeer({
+    role,
+    notes: side.notes.notes,
+    iceServers: options.iceServers,
+    iceTransportPolicy: options.iceTransportPolicy,
+    connectTimeoutMs: options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
+  });
+  registerClose(() => {
+    peer.close();
+    side.client.close();
+  });
+  const waiting = setTimeout(() => callbacks.onWaiting?.(), WAITING_GRACE_MS);
+  try {
+    const channel = await peer.channel;
+    return { channel: transferChannel(channel), close: () => peer.close() };
+  } finally {
+    clearTimeout(waiting);
+  }
 }
 
 function cryptoRandom(): number {
@@ -173,8 +256,8 @@ export interface DirectSendStart {
   code: string;
   link: string;
   handle: DirectHandle;
-  /** Resolves with path and final stats; rejects with DirectError. */
-  done: Promise<{ path: TransportPath; stats: TransferStats | null }>;
+  /** Resolves with final stats; rejects with DirectError. */
+  done: Promise<{ stats: TransferStats | null }>;
 }
 
 /** Start a direct send. The room stands open before this returns. */
@@ -197,12 +280,8 @@ export async function startDirectSend(
     await side.peerHere;
     if (cancelled) throw new DirectError('generic', 'Cancelled.');
     callbacks.onPhase?.('connecting');
-    const connected = await connectTransport({
-      role: 'sender',
-      notes: side.notes.notes,
-      link: side.relay.link,
-      forceRelay: options.forceRelay,
-      onPath: callbacks.onPath,
+    const connected = await connectDirect('sender', side, options, callbacks, (close) => {
+      closeAll = close;
     });
     closeAll = () => {
       connected.close();
@@ -226,7 +305,7 @@ export async function startDirectSend(
       side.client.close();
     }
     callbacks.onPhase?.('done');
-    return { path: connected.path, stats: finalStats };
+    return { stats: finalStats };
   })().catch((error: unknown) => {
     if (cancelled) throw new DirectError('generic', 'Cancelled.');
     throw plainDirectError(error);
@@ -296,7 +375,6 @@ function receiverSinkFactory(
 }
 
 export interface DirectReceiveResult {
-  path: TransportPath;
   stats: TransferStats | null;
   files: ReceivedFile[];
   sinkKind: SinkKind | null;
@@ -348,12 +426,8 @@ export async function startDirectReceive(
     await side.peerHere;
     if (cancelled) throw new DirectError('generic', 'Cancelled.');
     callbacks.onPhase?.('connecting');
-    const connected = await connectTransport({
-      role: 'receiver',
-      notes: side.notes.notes,
-      link: side.relay.link,
-      forceRelay: options.forceRelay,
-      onPath: callbacks.onPath,
+    const connected = await connectDirect('receiver', side, options, callbacks, (close) => {
+      closeAll = close;
     });
     closeAll = () => {
       connected.close();
@@ -382,7 +456,6 @@ export async function startDirectReceive(
       });
       callbacks.onPhase?.('done');
       return {
-        path: connected.path,
         stats: finalStats,
         files,
         sinkKind: files[0]?.sinkKind ?? null,

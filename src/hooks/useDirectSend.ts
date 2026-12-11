@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import {
+  WAITING_WORDS,
+  iceLeverFromUrl,
   plainDirectError,
   startDirectSend,
   type DirectHandle,
   type DirectPhase,
-  type TransportPath,
 } from '../p2p/app-session';
 import type { ResumeInfo } from '../p2p/transfer/sender';
 import type { TransferStats } from '../p2p/transfer/stats';
@@ -16,7 +17,6 @@ export type DirectSendState =
       code: string;
       link: string;
       phase: DirectPhase;
-      path: TransportPath | null;
       stats: TransferStats | null;
       resume: ResumeInfo | null;
       notice: string | null;
@@ -25,20 +25,10 @@ export type DirectSendState =
       kind: 'done';
       code: string;
       link: string;
-      path: TransportPath;
       stats: TransferStats | null;
       notice: string | null;
     }
   | { kind: 'error'; message: string; code?: string; link?: string };
-
-/** Support lever: ?path=relay forces the sealed relay (VM proof). */
-function forceRelayFromUrl(): boolean {
-  try {
-    return new URLSearchParams(window.location.search).get('path') === 'relay';
-  } catch {
-    return false;
-  }
-}
 
 export function useDirectSend() {
   const [state, setState] = useState<DirectSendState>({ kind: 'idle' });
@@ -62,12 +52,9 @@ export function useDirectSend() {
         file,
         {
           onPhase: (phase) => patch({ phase }),
-          onPath: (nextPath) => {
-            if (nextPath === 'relay') {
-              notice =
-                'Direct connection failed, so the sealed relay carried the file.';
-            }
-            patch({ path: nextPath, notice });
+          onWaiting: () => {
+            notice = WAITING_WORDS;
+            patch({ notice });
           },
           onStats: (stats) => patch({ stats }),
           onResume: (resume) => patch({ resume }),
@@ -77,7 +64,7 @@ export function useDirectSend() {
             patch({ notice });
           },
         },
-        { forceRelay: forceRelayFromUrl() },
+        iceLeverFromUrl(),
       );
       code = started.code;
       link = started.link;
@@ -88,7 +75,6 @@ export function useDirectSend() {
           code,
           link,
           phase: 'waiting',
-          path: null,
           stats: null,
           resume: null,
           notice,
@@ -100,7 +86,6 @@ export function useDirectSend() {
           kind: 'done',
           code,
           link,
-          path: result.path,
           stats: result.stats,
           notice,
         });

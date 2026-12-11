@@ -6,13 +6,11 @@ import {
   formatSize,
   formatSpeed,
 } from '../../../lib/format';
-import type { TransportPath } from '../../../p2p/app-session';
 import type { ResumeInfo } from '../../../p2p/transfer/sender';
 import type { TransferStats } from '../../../p2p/transfer/stats';
 
 interface TransferDetailProps {
   direction: 'upload' | 'download';
-  path: TransportPath | null;
   stats: TransferStats | null;
   resume: ResumeInfo | null;
   notice: string | null;
@@ -37,12 +35,12 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Live transfer detail, both sides: path, progress bar, percent,
- * bytes, current and average speed, ETA, elapsed duration.
+ * Live transfer detail, both sides: progress bar, percent, bytes,
+ * current and average speed, ETA, elapsed duration. Browser to
+ * browser only (D-007), so no path row stands: one road exists.
  */
 export function TransferDetail({
   direction,
-  path,
   stats,
   resume,
   notice,
@@ -80,16 +78,6 @@ export function TransferDetail({
           {formatPercent(percent)}
         </Text>
       </div>
-      <Row
-        label="Path"
-        value={
-          path === 'direct'
-            ? 'Direct connection'
-            : path === 'relay'
-              ? 'Sealed relay'
-              : 'Connecting…'
-        }
-      />
       <Row
         label={direction === 'upload' ? 'Uploaded' : 'Downloaded'}
         value={

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  WAITING_WORDS,
+  iceLeverFromUrl,
   peekResume,
   plainDirectError,
   startDirectReceive,
   type DirectHandle,
   type DirectPhase,
-  type TransportPath,
 } from '../p2p/app-session';
 import { parseShareLink } from '../p2p/signaling/secret';
 import type { ResumeInfo } from '../p2p/transfer/sender';
@@ -25,7 +26,6 @@ export type DirectReceiveState =
       kind: 'active';
       code: string;
       phase: DirectPhase;
-      path: TransportPath | null;
       stats: TransferStats | null;
       resume: ResumeInfo | null;
       notice: string | null;
@@ -35,7 +35,6 @@ export type DirectReceiveState =
   | {
       kind: 'done';
       code: string;
-      path: TransportPath;
       stats: TransferStats | null;
       notice: string | null;
       files: ReceivedFile[];
@@ -43,16 +42,20 @@ export type DirectReceiveState =
     }
   | { kind: 'error'; code: string; message: string };
 
-function urlLevers(): { forceRelay: boolean; sinkRoute: 'opfs' | 'memory' | null } {
+function urlLevers(): {
+  iceServers?: RTCIceServer[];
+  iceTransportPolicy?: RTCIceTransportPolicy;
+  sinkRoute: 'opfs' | 'memory' | null;
+} {
   try {
     const params = new URLSearchParams(window.location.search);
     const sink = params.get('sink');
     return {
-      forceRelay: params.get('path') === 'relay',
+      ...iceLeverFromUrl(),
       sinkRoute: sink === 'opfs' || sink === 'memory' ? sink : null,
     };
   } catch {
-    return { forceRelay: false, sinkRoute: null };
+    return { sinkRoute: null };
   }
 }
 
@@ -104,7 +107,6 @@ export function useDirectReceive() {
       kind: 'active',
       code: target.code,
       phase: 'waiting',
-      path: null,
       stats: null,
       resume: null,
       notice: null,
@@ -117,12 +119,9 @@ export function useDirectReceive() {
         target.secret,
         {
           onPhase: (phase) => patch({ phase }),
-          onPath: (nextPath) => {
-            if (nextPath === 'relay') {
-              notice =
-                'Direct connection failed, so the sealed relay carried the file.';
-            }
-            patch({ path: nextPath, notice });
+          onWaiting: () => {
+            notice = WAITING_WORDS;
+            patch({ notice });
           },
           onStats: (stats) => patch({ stats }),
           onResume: (resume) => patch({ resume }),
@@ -141,7 +140,6 @@ export function useDirectReceive() {
         setState({
           kind: 'done',
           code: target.code,
-          path: result.path,
           stats: result.stats,
           notice,
           files: result.files,

@@ -4,7 +4,7 @@ One file holds the state. Any agent reads this file first.
 One card stands in Doing at a time. A card moves to Done with its proof line.
 
 Product: drop, file sharing with a code, no accounts. Live at drop.zcurv.com.
-Build in progress: P2P mode for large files. Direct first, server only where direct fails.
+Build in progress: P2P mode for large files. Browser to browser only, no relay (D-007); the transfer waits for the connection.
 Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
@@ -28,7 +28,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
 - S6: Hybrid switch. Code and Direct modes in one interface, smart default above 25 MiB, live transfer detail both sides. Proof: 126 tests pass; interface end-to-end 32 MiB through the real screens, hash match, screenshots checked, 11 Dec 2026.
 - S5: Resume and streaming. Disk sinks (File System Access, OPFS, memory last resort), have-ranges resume, ack window, hash-fail restart. Proof: 112 tests pass; kill-at-40% end-to-end, 128 MiB, only missing chunks resent, hash match after resume, 11 Dec 2026.
-- S4: Sealed relay. Room object forwards sealed frames only, credit-window backpressure, direct-first path selection with relay fallback. Proof: 100 tests pass; forced-relay end-to-end 128 MiB, crypto on, hash match, 2,055 frames logged at the Worker with no plaintext marker or file name in any frame, 11 Dec 2026.
+- S4: Sealed relay. Room object forwards sealed frames only, credit-window backpressure, direct-first path selection with relay fallback. Proof: 100 tests pass; forced-relay end-to-end 128 MiB, crypto on, hash match, 2,055 frames logged at the Worker with no plaintext marker or file name in any frame, 11 Dec 2026. Superseded by D-007 the same day: relay removed, browser to browser only.
 - S3: Crypto. AES-GCM via WebCrypto, HKDF keys from the fragment secret, mutual proof before file names, sealed manifest and chunks, SHA-256 end to end. Proof: 84 tests pass; end-to-end 256 MiB hash match with crypto on, wrong-secret receiver refused before names move, 11 Dec 2026.
 - S2: Direct transfer. WebRTC peer and data channel, 64 KiB chunks, backpressure, live stats both sides (speed, ETA, duration, progress). Proof: 69 tests pass; end-to-end 384 MiB plus a second file, SHA-256 match, on Muse's server through a local relay stand-in because direct UDP is blocked there. Direct-path proof stands for the Mac run. 11 Dec 2026.
 - S1: Signaling. `drop-signal` Worker with one Durable Object per room, hibernation WebSockets, role refusal, note allowlist and 64 KB cap, presence frames. Client and secret-in-fragment link code in `src/p2p/signaling/`. Proof: 38 tests pass, app and worker typecheck pass, end-to-end pairing proof green on Muse's server, 11 Dec 2026. Mac test stands after pull.
@@ -38,16 +38,17 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 - D-001: Code shape. Locked: 6-letter code, secret in the link fragment.
 - D-002: Signaling host. Locked: separate Worker, one Durable Object per room.
-- D-003: Relay form. Locked: edge relay in the Room Durable Object. Cloudflare TURN named as the speed upgrade.
+- D-003: Relay form. Superseded by D-007.
 - D-004: Crypto layer. Locked: AES-GCM via WebCrypto, HKDF from the fragment secret.
 - D-005: Chunk and resume rules. Locked: 64 KiB chunks, 4/1 MiB backpressure marks, ack window in S5.
 - D-006: Size line. Locked: user picks, smart default Direct above 25 MiB, Code disabled above 100 MiB.
+- D-007: Direct only. Locked: no relay, browser to browser only, transfer waits for the connection. Supersedes D-003.
 
 ## Rules
 
 - Work stands on branch `p2p-mode` until S8. Main deploys the live site.
 - Docs and code stand in sections. Each section holds its own README.
 - Diagrams stand as Mermaid in Markdown. GitHub renders the preview.
-- The secret never leaves the device. The server sees a room number and ciphertext.
+- The secret never leaves the device. The server sees a room number and connection notes only.
 - No file bytes touch our storage in P2P mode.
 - Build and end-to-end test on Muse's server first. Then pull to the Mac and test there. Cross-device testing stands after the build finishes.

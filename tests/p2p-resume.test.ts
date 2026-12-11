@@ -268,24 +268,6 @@ describe('resume negotiation', () => {
     expect(await store.load(CODE)).toBeNull();
   });
 
-  it('relay channel closes when the peer leaves the room', async () => {
-    const { signalingRelayLink, RelayTransport } = await import(
-      '../src/p2p/relay/transport'
-    );
-    const relay = signalingRelayLink();
-    relay.attach({ sendBinary: () => undefined, sendRelayCredit: () => undefined });
-    const transport = new RelayTransport('sender', relay.link);
-    let closed = false;
-    transport.addEventListener('close', (() => {
-      closed = true;
-    }) as never);
-    relay.handlers.onPresence('peer-joined');
-    expect(closed).toBe(false);
-    relay.handlers.onPresence('peer-left');
-    expect(closed).toBe(true);
-    expect(transport.readyState).toBe('closed');
-  });
-
   it('resume without a secure session refuses', async () => {
     const [s, r] = channelPair();
     await expect(sendFiles(s, [], { resume: true })).rejects.toThrow(/secure/);

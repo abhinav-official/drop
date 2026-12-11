@@ -1,5 +1,7 @@
 # D-003: Relay form
 
+Superseded by D-007 on 11 Dec 2026: the relay is removed, browser to browser only. This file stands as the record of the scored choice.
+
 Locked 11 Dec 2026. Scored in `docs/plans/S4-sealed-relay-plan.md`, proven in the S4 end-to-end run.
 
 | Rank | Option | Total /50 |

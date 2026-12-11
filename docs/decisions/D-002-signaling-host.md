@@ -30,6 +30,6 @@ Facts the lock stands on, read 11 Dec 2026:
 
 Rules:
 
-- The room object carries connection notes only in S1. The sealed relay of S4 rides the same object later.
+- The room object carries connection notes only. (The S4 sealed relay that later rode this object stands removed by D-007.)
 - Room state dies with the room. No history, no accounts, no logs of content.
 - Preview and production rooms stand apart by room name prefix.

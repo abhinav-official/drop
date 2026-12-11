@@ -1,8 +1,8 @@
 /**
  * Secure session (S3, D-004 option b). Mutual HMAC proof before any
  * file name moves, then AES-GCM sealed frames with counter nonces.
- * The same frames ride the direct data channel now and the S4 sealed
- * relay later; a relay sees kind, counter, chunk header, ciphertext.
+ * The sealed frames ride the direct data channel. An observer of
+ * the wire sees kind, counter, chunk header, ciphertext.
  */
 
 import type { TransferChannel } from '../transfer/protocol';

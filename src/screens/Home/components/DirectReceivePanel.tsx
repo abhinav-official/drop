@@ -100,7 +100,7 @@ export function DirectReceivePanel({
             {state.phase === 'waiting'
               ? 'Waiting for the sender…'
               : state.phase === 'connecting'
-                ? 'Sender is here. Connecting…'
+                ? 'Sender is here. Connecting directly. The transfer waits for the connection; no server carries the file.'
                 : 'Receiving directly'}
           </Text>
           {state.fileName ? (
@@ -111,7 +111,6 @@ export function DirectReceivePanel({
           ) : null}
           <TransferDetail
             direction="download"
-            path={state.path}
             stats={state.stats}
             resume={state.resume}
             notice={state.notice}
@@ -151,7 +150,7 @@ export function DirectReceivePanel({
             </Text>
           ))}
           <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
-            {state.path === 'direct' ? 'Direct connection' : 'Sealed relay'}
+            Direct connection
             {state.stats
               ? ` · ${formatDuration(state.stats.elapsedMs)} · ${formatSpeed(state.stats.averageSpeedBps)} average`
               : ''}

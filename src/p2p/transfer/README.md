@@ -1,7 +1,7 @@
 # transfer
 
-Chunked send and receive over the data channel or the sealed relay.
-Board cards S2 and S5, shipped. The relay path stands in S4.
+Chunked send and receive over the direct data channel.
+Board cards S2 and S5, shipped. Browser to browser only (D-007).
 
 - `protocol.ts`: wire shapes. Manifest frame first (name, size, mime,
   chunk count per file), then binary chunks with an 8-byte header

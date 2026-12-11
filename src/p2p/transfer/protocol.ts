@@ -220,7 +220,8 @@ export interface TransferChannel {
   readonly readyState: string;
   readonly bufferedAmount: number;
   bufferedAmountLowThreshold: number;
-  send: (data: string | ArrayBuffer) => void;
+  send(data: string): void;
+  send(data: ArrayBuffer): void;
   addEventListener: (type: string, handler: (event: never) => void) => void;
   removeEventListener: (type: string, handler: (event: never) => void) => void;
 }

@@ -3,14 +3,48 @@
  * notes flow through the S1 signaling client, and one ordered, reliable
  * data channel carries the transfer.
  *
- * STUN only for now: public Google STUN. Where the direct path fails,
- * state reports `failed` honestly; the sealed relay is S4.
+ * STUN only: public Google STUN. Browser to browser only, no relay
+ * (D-007). Where the direct path fails, state reports `failed`
+ * honestly and the interface says so in plain words.
  *
  * The RTC factory is injectable so tests drive the note flow without a
  * browser. The default builds a real RTCPeerConnection.
  */
 
 import type { NoteFrame, NoteType, PresenceEvent, Role } from '../signaling/types';
+import type { TransferChannel } from '../transfer/protocol';
+
+/**
+ * Adapt a real data channel to the transfer layer's surface. The
+ * shapes match at runtime; the DOM event types do not line up, so
+ * the wrap stands explicit here instead of a cast at call sites.
+ */
+export function transferChannel(channel: RTCDataChannel): TransferChannel {
+  return {
+    get readyState() {
+      return channel.readyState;
+    },
+    get bufferedAmount() {
+      return channel.bufferedAmount;
+    },
+    get bufferedAmountLowThreshold() {
+      return channel.bufferedAmountLowThreshold;
+    },
+    set bufferedAmountLowThreshold(value: number) {
+      channel.bufferedAmountLowThreshold = value;
+    },
+    send(data: string | ArrayBuffer) {
+      if (typeof data === 'string') channel.send(data);
+      else channel.send(data);
+    },
+    addEventListener(type, handler) {
+      channel.addEventListener(type, handler as EventListener);
+    },
+    removeEventListener(type, handler) {
+      channel.removeEventListener(type, handler as EventListener);
+    },
+  };
+}
 
 export type PeerState = 'connecting' | 'connected' | 'failed' | 'closed';
 
@@ -85,9 +119,9 @@ export interface PeerOptions {
   notes: NoteChannel;
   /** Defaults to a real RTCPeerConnection. Tests inject a fake. */
   rtcFactory?: (config: RTCConfiguration) => RTCPeerConnection;
-  /** Defaults to public Google STUN only. No TURN until S4. */
+  /** Defaults to public Google STUN only. No TURN in production (D-007). */
   iceServers?: RTCIceServer[];
-  /** Defaults to all candidates. The e2e proof forces relay on the VM. */
+  /** Defaults to all candidates. The VM e2e proof forces a local stand-in. */
   iceTransportPolicy?: RTCIceTransportPolicy;
   /** Report `failed` if the channel is not open in time. Default 30 s. */
   connectTimeoutMs?: number;

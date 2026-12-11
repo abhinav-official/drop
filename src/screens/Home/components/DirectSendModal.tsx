@@ -166,7 +166,7 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
               Sent directly
             </Text>
             <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
-              {state.path === 'direct' ? 'Direct connection' : 'Sealed relay'}
+              Direct connection
               {state.stats
                 ? ` · ${formatDuration(state.stats.elapsedMs)} · ${formatSpeed(state.stats.averageSpeedBps)} average`
                 : ''}
@@ -205,8 +205,14 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
                 this tab open. Anyone with the full link can receive the file.
               </Text>
             ) : state.phase === 'connecting' ? (
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
-                Receiver is here. Connecting…
+              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
+                Receiver is here. Connecting directly. The transfer waits
+                for the connection; no server carries the file.
+              </Text>
+            ) : null}
+            {state.notice && state.phase === 'connecting' ? (
+              <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: 0, lineHeight: 1.45 }}>
+                {state.notice}
               </Text>
             ) : null}
             {link && state.phase === 'waiting' ? (
@@ -237,7 +243,6 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
             {state.phase === 'transferring' || state.stats ? (
               <TransferDetail
                 direction="upload"
-                path={state.path}
                 stats={state.stats}
                 resume={state.resume}
                 notice={state.notice}

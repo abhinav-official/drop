@@ -2,8 +2,8 @@
 
 App-layer crypto for P2P mode. Board card S3, decision D-004 option
 (b) in the S3 plan: AES-GCM via WebCrypto, keys from the fragment
-secret. The same sealed frames ride the direct channel now and the
-S4 sealed relay later; a relay forwards bytes it cannot read.
+secret. The sealed frames ride the direct data channel; an observer
+of the wire sees ciphertext only.
 
 - `keys.ts`: HKDF-SHA256 over the 16-byte secret, salt bound to the
   room code, one info label per purpose and direction. Proof keys

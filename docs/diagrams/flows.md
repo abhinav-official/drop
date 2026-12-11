@@ -9,7 +9,7 @@ flowchart LR
     C -.->|6-letter code| B
 ```
 
-## P2P mode: direct first
+## P2P mode: browser to browser only
 
 ```mermaid
 flowchart LR
@@ -18,14 +18,19 @@ flowchart LR
     C -.->|room code| S
 ```
 
-The server sees a room number and ciphertext. No file bytes touch our storage.
+The server sees a room number and connection notes only. No file bytes touch our server or storage.
 
-## Direct fails: sealed relay
+## Direct cannot connect: wait, then plain words
+
+No relay stands behind the direct path (D-007). The interface waits
+for the connection, then says so in plain words: check both sides
+are online, the same network helps, or use Code mode up to 100 MB.
 
 ```mermaid
 flowchart LR
-    A[Sender browser] -->|ciphertext| R[Edge relay<br/>forwards sealed bytes]
-    R -->|ciphertext| C[Receiver browser<br/>decrypts on device]
+    A[Sender browser] -.->|connection notes only| S[Signaling endpoint]
+    C[Receiver browser] -.->|connection notes only| S
+    A -->|waits, then plain words| U[User picks: keep waiting, same network, or Code mode]
 ```
 
 ## Hybrid switch
@@ -33,7 +38,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     F[File picked] --> Q{Large file and<br/>receiver online?}
-    Q -->|yes| P[P2P mode<br/>direct, relay where direct fails]
+    Q -->|yes| P[P2P mode<br/>browser to browser only, waits for the connection]
     Q -->|no| R[R2 mode<br/>today's path, unchanged]
 ```
 
@@ -44,7 +49,7 @@ flowchart TD
     S0[S0 Setup: board and structure] --> S1[S1 Signaling]
     S1 --> S2[S2 Direct transfer]
     S2 --> S3[S3 Crypto]
-    S3 --> S4[S4 Sealed relay]
+    S3 --> S4[S4 Sealed relay<br/>superseded by D-007, removed]
     S4 --> S5[S5 Resume and streaming]
     S5 --> S6[S6 Hybrid switch]
     S6 --> S7[S7 Tests and cross-device check]

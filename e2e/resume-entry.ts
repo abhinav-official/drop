@@ -1,29 +1,28 @@
 /**
- * Node entry for the S5 kill-and-resume proof. Bundled by esbuild,
- * run by resume-e2e.mjs against the local drop-signal Worker.
- * Real src/p2p code paths: signaling, forced sealed relay, crypto,
- * resume. The receiver writes to a real file on disk through an
- * injected sink and persists its resume record to a JSON file, so
- * the second session proves state survived outside process memory
- * of the transfer layer. Session 1 kills the receiver socket
- * mid-transfer; session 2 reconnects with the same code and
- * secret and must move only missing chunks.
+ * Browser entry for the S5 kill-and-resume proof. Bundled by
+ * esbuild, loaded by two headless Chrome pages (sender context,
+ * receiver context) against the local drop-signal Worker.
+ *
+ * Real src/p2p code paths: signaling, direct peer (browser to
+ * browser only, D-007), crypto, resume. On Muse's VM the ICE path
+ * runs through the local TURN-TCP stand-in because direct UDP
+ * stands blocked there; the data channel and transfer code are
+ * the production ones. The receiver writes to OPFS and persists
+ * its resume record in IndexedDB, so session 2 on a fresh page
+ * proves state survived a reload. Session 1 kills the receiver
+ * connection mid-transfer; session 2 reconnects with the same
+ * code and secret and must move only missing chunks.
  */
 
-import { createReadStream } from 'node:fs';
-import { mkdir, open, readFile, rm, stat, writeFile, type FileHandle } from 'node:fs/promises';
-import { dirname } from 'node:path';
-import { connectTransport } from '../src/p2p/relay/path';
-import { signalingRelayLink } from '../src/p2p/relay/transport';
-import { signalingNotes } from '../src/p2p/peer/peer';
+import { createPeer, signalingNotes, transferChannel } from '../src/p2p/peer/peer';
 import { secretFromText } from '../src/p2p/signaling/secret';
 import { connectSignaling, roomUrl } from '../src/p2p/signaling/client';
 import type { Role } from '../src/p2p/signaling/types';
 import { receiveFiles } from '../src/p2p/transfer/receiver';
 import { blobSource, sendFiles } from '../src/p2p/transfer/sender';
 import { formatStats } from '../src/p2p/transfer/stats';
-import type { FileSink, SinkFactory } from '../src/p2p/transfer/sink';
-import type { ResumeRecord, ResumeStore } from '../src/p2p/transfer/resume-store';
+import { opfsSinkFactory } from '../src/p2p/transfer/sink';
+import { chooseResumeStore } from '../src/p2p/transfer/resume-store';
 
 export const FILE_NAME = 'resume-film.mkv';
 
@@ -45,87 +44,31 @@ function seededBytes(size: number, seed: number): Uint8Array {
   return out;
 }
 
-/** File-backed resume store: record survives as JSON on disk. */
-function fileResumeStore(path: string): ResumeStore {
-  return {
-    async load(code) {
-      try {
-        const record = JSON.parse(await readFile(path, 'utf8')) as ResumeRecord;
-        return record.code === code ? record : null;
-      } catch {
-        return null;
-      }
-    },
-    async save(record) {
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, JSON.stringify(record));
-    },
-    async clear() {
-      await rm(path, { force: true });
-    },
-  };
+interface IceConfig {
+  iceServers?: RTCIceServer[];
+  iceTransportPolicy?: RTCIceTransportPolicy;
 }
 
-/** Real disk sink over node:fs, the shape OPFS/FSA present. */
-function diskSinkFactory(path: string): SinkFactory {
-  return {
-    kind: 'custom',
-    async open(_entry, options) {
-      await mkdir(dirname(path), { recursive: true });
-      let handle: FileHandle | null = await open(path, options.existing ? 'r+' : 'w+');
-      const ensure = async (): Promise<FileHandle> => {
-        if (!handle) handle = await open(path, 'r+');
-        return handle;
-      };
-      const sink: FileSink = {
-        kind: 'custom',
-        async write(offset, payload) {
-          await (await ensure()).write(payload, 0, payload.byteLength, offset);
-        },
-        async read(start, end) {
-          const out = new Uint8Array(Math.max(0, end - start));
-          if (out.byteLength > 0) await (await ensure()).read(out, 0, out.byteLength, start);
-          return out;
-        },
-        async size() {
-          return (await stat(path)).size;
-        },
-        async suspend() {
-          if (handle) {
-            await handle.sync();
-            await handle.close();
-            handle = null;
-          }
-        },
-        async finish() {
-          await this.suspend();
-          return null;
-        },
-        async discard() {
-          await this.suspend();
-          await rm(path, { force: true });
-        },
-      };
-      return { sink, ref: path };
-    },
-  };
-}
-
-async function connectSide(signalBase: string, code: string, role: Role) {
+async function connectSide(
+  signalBase: string,
+  code: string,
+  role: Role,
+  ice: IceConfig,
+) {
   const notes = signalingNotes();
-  const relay = signalingRelayLink();
+  const peer = createPeer({
+    role,
+    notes: notes.notes,
+    iceServers: ice.iceServers,
+    iceTransportPolicy: ice.iceTransportPolicy,
+  });
   const client = await connectSignaling(roomUrl(signalBase, code), role, {
     ...notes.handlers,
-    ...relay.handlers,
-    onPresence: (event) => {
-      notes.handlers.onPresence(event);
-      relay.handlers.onPresence(event);
-    },
     onError: (error) => console.log(`[${role}] signaling error: ${error.code}`),
   });
   notes.attach(client);
-  relay.attach(client);
-  return { notes, relay, client };
+  const channel = transferChannel(await peer.channel);
+  return { peer, client, channel };
 }
 
 export interface SessionResult {
@@ -135,39 +78,38 @@ export interface SessionResult {
   haveBytes: number;
   resumed: boolean;
   ackedBytes: number;
+  receivedBytes: number;
 }
 
-export async function runResumeSender(
+function freshResult(): SessionResult {
+  return {
+    ok: false,
+    sentBytes: 0,
+    haveBytes: 0,
+    resumed: false,
+    ackedBytes: 0,
+    receivedBytes: 0,
+  };
+}
+
+async function runResumeSender(
   signalBase: string,
   code: string,
   secretText: string,
   size: number,
   seed: number,
   label: string,
+  ice: IceConfig = {},
 ): Promise<SessionResult> {
   const secret = secretFromText(secretText);
   if (!secret) throw new Error('bad secret text');
-  const side = await connectSide(signalBase, code, 'sender');
-  const result: SessionResult = {
-    ok: false,
-    sentBytes: 0,
-    haveBytes: 0,
-    resumed: false,
-    ackedBytes: 0,
-  };
+  const result = freshResult();
+  let side: Awaited<ReturnType<typeof connectSide>> | null = null;
   try {
-    const connected = await connectTransport({
-      role: 'sender',
-      notes: side.notes.notes,
-      link: side.relay.link,
-      forceRelay: true,
-      createPeerFn: () => {
-        throw new Error('direct peer must not stand up on the forced relay path');
-      },
-      onPath: (path) => console.log(`[sender ${label}] path: ${path}`),
-    });
+    side = await connectSide(signalBase, code, 'sender', ice);
+    console.log(`[sender ${label}] direct channel open`);
     await sendFiles(
-      connected.channel,
+      side.channel,
       [blobSource(new Blob([seededBytes(size, seed) as BlobPart]), FILE_NAME)],
       {
         secure: { secret, code },
@@ -188,54 +130,41 @@ export async function runResumeSender(
           result.sentBytes = p.totalSent;
         },
         onStats: (stats) =>
-          console.log(`[sender ${label} stats] ${formatStats(stats)} path=relay`),
+          console.log(`[sender ${label} stats] ${formatStats(stats)}`),
       },
     );
     result.ok = true;
-    connected.close();
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
     console.log(`[sender ${label}] session ended: ${result.error}`);
   } finally {
-    side.client.close();
+    side?.peer.close();
+    side?.client.close();
   }
   return result;
 }
 
-export async function runResumeReceiver(
+async function runResumeReceiver(
   signalBase: string,
   code: string,
   secretText: string,
-  sinkPath: string,
-  storePath: string,
   killAtBytes: number,
   label: string,
-): Promise<SessionResult & { receivedBytes: number }> {
+  ice: IceConfig = {},
+): Promise<SessionResult> {
   const secret = secretFromText(secretText);
   if (!secret) throw new Error('bad secret text');
-  const side = await connectSide(signalBase, code, 'receiver');
-  const result: SessionResult & { receivedBytes: number } = {
-    ok: false,
-    sentBytes: 0,
-    haveBytes: 0,
-    resumed: false,
-    ackedBytes: 0,
-    receivedBytes: 0,
-  };
+  const result = freshResult();
+  let side: Awaited<ReturnType<typeof connectSide>> | null = null;
   let killed = false;
   try {
-    const connected = await connectTransport({
-      role: 'receiver',
-      notes: side.notes.notes,
-      link: side.relay.link,
-      forceRelay: true,
-      onPath: (path) => console.log(`[receiver ${label}] path: ${path}`),
-    });
-    const received = await receiveFiles(connected.channel, {
+    side = await connectSide(signalBase, code, 'receiver', ice);
+    console.log(`[receiver ${label}] direct channel open`);
+    const received = await receiveFiles(side.channel, {
       secure: { secret, code },
       resume: true,
-      resumeStore: fileResumeStore(storePath),
-      sinkFactory: diskSinkFactory(sinkPath),
+      resumeStore: chooseResumeStore(),
+      sinkFactory: opfsSinkFactory(code),
       onResume: (info) => {
         result.haveBytes = info.haveBytes;
         result.resumed = info.resumed;
@@ -253,32 +182,55 @@ export async function runResumeReceiver(
             `[receiver ${label}] killing connection at ` +
               `${(p.totalReceived / 1024 / 1024).toFixed(1)} MiB`,
           );
-          side.client.close();
+          side?.peer.close();
+          side?.client.close();
         }
       },
       onStats: (stats) =>
-        console.log(`[receiver ${label} stats] ${formatStats(stats)} path=relay`),
+        console.log(`[receiver ${label} stats] ${formatStats(stats)}`),
     });
     result.ok = true;
     result.receivedBytes = received[0].entry.size;
-    connected.close();
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
     console.log(`[receiver ${label}] session ended: ${result.error}`);
   } finally {
-    side.client.close();
+    side?.peer.close();
+    side?.client.close();
   }
   return result;
 }
 
-/** Streaming SHA-256 of the received file, for the script check. */
-export async function hashFile(path: string): Promise<{ size: number; sha256: string }> {
-  const { createHash } = await import('node:crypto');
-  const hash = createHash('sha256');
-  let size = 0;
-  for await (const chunk of createReadStream(path)) {
-    size += (chunk as Buffer).length;
-    hash.update(chunk as Buffer);
+/** SHA-256 of the received file as it stands in OPFS. */
+async function hashReceived(code: string): Promise<{ size: number; sha256: string }> {
+  const root = await navigator.storage.getDirectory();
+  const dir = await root.getDirectoryHandle('drop-p2p');
+  for await (const handle of dir.values()) {
+    if (handle.kind === 'file' && handle.name.startsWith(`${code}-`)) {
+      const file = await (handle as FileSystemFileHandle).getFile();
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        await file.arrayBuffer(),
+      );
+      return {
+        size: file.size,
+        sha256: [...new Uint8Array(digest)]
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join(''),
+      };
+    }
   }
-  return { size, sha256: hash.digest('hex') };
+  throw new Error('received file not found in OPFS');
 }
+
+declare global {
+  interface Window {
+    __dropResume: {
+      runResumeSender: typeof runResumeSender;
+      runResumeReceiver: typeof runResumeReceiver;
+      hashReceived: typeof hashReceived;
+    };
+  }
+}
+
+window.__dropResume = { runResumeSender, runResumeReceiver, hashReceived };

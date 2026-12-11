@@ -4,13 +4,15 @@
  * sender picks a generated file above the 25 MiB smart-default
  * line (Direct stands preselected), reads the full link from the
  * modal; receiver opens the link, clicks Receive, and the file
- * moves with live path/progress/speed/ETA/duration detail on both
+ * moves with live progress/speed/ETA/duration detail on both
  * sides. Received bytes must hash-match the source.
  *
- * Path: sealed relay forced with ?path=relay (direct UDP stands
- * blocked on Muse's VM; the interface must name the relay). On the
- * Mac, run with E2E_DIRECT=1 and no force stands: the direct path
- * must carry it and the interface must name Direct connection.
+ * Path: browser to browser only (D-007, no relay). Direct UDP
+ * stands blocked on Muse's VM, so the proof points ICE at the
+ * local TURN-TCP stand-in (turn-tcp.mjs) through the ?turn= lever:
+ * real WebRTC, real data channel, only the ICE path differs. On
+ * the Mac, run with E2E_DIRECT=1 and no stand-in stands: the true
+ * direct path must carry it.
  * Sink: ?sink=opfs, because the save picker cannot run headless.
  *
  * Run: cd e2e && npm run e2e:interface
@@ -26,6 +28,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { startTurnTcp } from './turn-tcp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
@@ -195,7 +198,13 @@ if (!chromePath) {
   process.exit(1);
 }
 console.log(`chrome: ${chromePath}`);
-console.log(DIRECT ? 'path: direct (no force)' : 'path: sealed relay forced (?path=relay)');
+let turn = null;
+if (!DIRECT) turn = await startTurnTcp({});
+console.log(
+  DIRECT
+    ? 'path: direct (no stand-in)'
+    : 'path: direct via local TURN-TCP stand-in (?turn= lever, UDP blocked on this VM)',
+);
 
 const browser = await puppeteer.launch({
   executablePath: chromePath,
@@ -240,7 +249,7 @@ try {
     });
   });
 
-  const lever = DIRECT ? '' : '?path=relay';
+  const lever = DIRECT ? '' : `?turn=127.0.0.1:${turn.port}`;
   await senderPage.goto(`${origin}/${lever}`, { waitUntil: 'networkidle0' });
   await waitForText(senderPage, 'Send a file', 30_000, 'sender');
 
@@ -279,7 +288,7 @@ try {
   const receiverUrl = link.replace(
     origin,
     origin,
-  ).replace('#', `${DIRECT ? '?sink=opfs' : '?path=relay&sink=opfs'}#`);
+  ).replace('#', `${DIRECT ? '?sink=opfs' : `?turn=127.0.0.1:${turn.port}&sink=opfs`}#`);
   await receiverPage.goto(receiverUrl, { waitUntil: 'networkidle0' });
   await waitForText(receiverPage, 'A file is coming directly to you', 30_000, 'receiver');
   check('receiver link landing stands', true);
@@ -317,10 +326,8 @@ try {
   check('mid-transfer screenshot sender', shot.sender);
   check('mid-transfer screenshot receiver', shot.receiver);
 
-  const pathWords = DIRECT ? 'Direct connection' : 'Sealed relay';
   for (const label of ['sender', 'receiver']) {
     const text = seen[label];
-    check(`${label} detail showed path`, text.includes(pathWords), pathWords);
     check(`${label} detail showed progress percent`, /\d+\.\d%/.test(text));
     check(`${label} detail showed speed`, /Speed now/.test(text) && /MB\/s/.test(text));
     check(`${label} detail showed average speed`, /Average speed/.test(text));
@@ -331,19 +338,21 @@ try {
       new RegExp(`of ${SIZE_MIB}\\.0 MB`).test(text),
     );
   }
-  if (!DIRECT) {
-    check(
-      'relay notice stood in plain words',
-      seen.sender.includes('sealed relay carried') ||
-        seen.receiver.includes('sealed relay carried'),
-    );
-  }
+  const senderDoneText = await pageText(senderPage);
+  check(
+    'sender done names the direct connection',
+    senderDoneText.includes('Direct connection'),
+  );
 
   await senderPage.screenshot({ path: join(SHOTS, 'sender-done.png') });
   await receiverPage.screenshot({ path: join(SHOTS, 'receiver-done.png') });
   console.log(`screenshots in ${SHOTS}`);
 
   const receiverDoneText = await pageText(receiverPage);
+  check(
+    'receiver done names the direct connection',
+    receiverDoneText.includes('Direct connection'),
+  );
   check('receiver done names the file', receiverDoneText.includes(fileName));
   check('receiver done names the size', receiverDoneText.includes(`${SIZE_MIB}.0 MB`));
 
@@ -408,6 +417,7 @@ try {
 } finally {
   await browser.close().catch(() => undefined);
   server.close();
+  turn?.close();
   if (workerProc) {
     try {
       process.kill(-workerProc.pid, 'SIGTERM');
