@@ -9,15 +9,14 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S0: Setup. Board, folders, and diagrams in the repo. Current code read.
+- S1: Signaling. Room code plus secret words. Edge endpoint pairs the two browsers, then steps out. Locks D-001 and D-002 first.
 
 ## Next
 
-- S1: Signaling. Room code plus secret words. Edge endpoint pairs the two browsers, then steps out.
+- S2: Direct transfer. WebRTC data channel, chunked send and receive.
 
 ## Backlog
 
-- S2: Direct transfer. WebRTC data channel, chunked send and receive.
 - S3: Crypto. Keys from the secret, proof before file names, checksums end to end.
 - S4: Sealed relay. Edge relay forwards ciphertext where the direct path fails.
 - S5: Resume and streaming to disk where the browser allows it.
@@ -33,6 +32,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 ## Done
 
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
+- S0: Setup. Board, folders, and diagrams in the repo on branch `p2p-mode`. Current code read: React 19, Vite, Astryx, Pages Functions, R2 binding FILES, KV binding CODES, no Durable Object binding yet. Proof: commits `3c13ca4` and `99a495e`, read back from GitHub, 11 Dec 2026.
 
 ## Decisions
 
