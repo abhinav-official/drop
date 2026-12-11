@@ -1,5 +1,6 @@
 /**
- * End-to-end proof for S2 direct transfer. Two real headless Chrome
+ * End-to-end proof for S2 direct transfer with S3 crypto on. Two
+ * real headless Chrome
  * peers pair through a local drop-signal Worker, open a real WebRTC
  * data channel, and move a large generated file (E2E_SIZE_MIB,
  * default 256) plus a small second file. Receiver SHA-256 must match
@@ -33,6 +34,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SIGNAL_BASE = (process.env.SIGNAL_BASE ?? 'ws://127.0.0.1:8787').replace(/\/$/, '');
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code = Array.from(randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join('');
+const wrongCode = Array.from(randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join('');
+// Fragment secret (D-001): 16 random bytes, base64url text. It rides
+// into the pages as a parameter here; in the product it stands in
+// the link fragment and no server sees it.
+const secretText = randomBytes(16).toString('base64url');
+const wrongSecretText = randomBytes(16).toString('base64url');
 
 let failures = 0;
 function check(name, ok, detail = '') {
@@ -195,20 +202,62 @@ try {
     await page.waitForFunction(() => Boolean(window.__drop));
   }
 
+  // Wrong-secret scenario first: proof must refuse before any file
+  // name moves. Both sides reject; the receiver gets no files.
+  console.log(`wrong-secret room ${wrongCode}`);
+  const wrongReceiver = receiverPage.evaluate(
+    (base, room, iceConfig, secret) => window.__drop.runReceiver(base, room, iceConfig, secret),
+    SIGNAL_BASE,
+    wrongCode,
+    ice,
+    wrongSecretText,
+  );
+  const wrongSender = senderPage.evaluate(
+    (base, room, payload, iceConfig, secret) =>
+      window.__drop.runSender(base, room, payload, iceConfig, secret),
+    SIGNAL_BASE,
+    wrongCode,
+    [{ name: 'never-sent.bin', size: 1000, seed: 0x5eed0003 }],
+    ice,
+    secretText,
+  );
+  const [wrongSenderResult, wrongReceiverResult] = await Promise.allSettled([
+    wrongSender,
+    wrongReceiver,
+  ]);
+  check(
+    'wrong-secret receiver refused before names move',
+    wrongReceiverResult.status === 'rejected' &&
+      /proof failed|peer error/.test(String(wrongReceiverResult.reason)),
+    wrongReceiverResult.status === 'rejected'
+      ? String(wrongReceiverResult.reason).slice(0, 120)
+      : 'receiver resolved',
+  );
+  check(
+    'sender to wrong-secret receiver also refused',
+    wrongSenderResult.status === 'rejected' &&
+      /proof failed|peer error/.test(String(wrongSenderResult.reason)),
+    wrongSenderResult.status === 'rejected'
+      ? String(wrongSenderResult.reason).slice(0, 120)
+      : 'sender resolved',
+  );
+
   const started = Date.now();
   const receiverPromise = receiverPage.evaluate(
-    (base, room, iceConfig) => window.__drop.runReceiver(base, room, iceConfig),
+    (base, room, iceConfig, secret) => window.__drop.runReceiver(base, room, iceConfig, secret),
     SIGNAL_BASE,
     code,
     ice,
+    secretText,
   );
   const senderPromise = senderPage.evaluate(
-    (base, room, payload, iceConfig) =>
-      window.__drop.runSender(base, room, payload, iceConfig),
+    (base, room, payload, iceConfig, secret) =>
+      window.__drop.runSender(base, room, payload, iceConfig, secret),
     SIGNAL_BASE,
     code,
     files.map((f) => ({ name: f.name, size: f.size, seed: f.seed })),
     ice,
+    secretText,
   );
   const [sender, receiver] = await Promise.all([senderPromise, receiverPromise]);
   const wallMs = Date.now() - started;

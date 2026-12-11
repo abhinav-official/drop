@@ -9,6 +9,7 @@
  */
 
 import { createPeer, signalingNotes } from '../src/p2p/peer/peer';
+import { secretFromText } from '../src/p2p/signaling/secret';
 import { connectSignaling, roomUrl } from '../src/p2p/signaling/client';
 import { receiveFiles } from '../src/p2p/transfer/receiver';
 import { blobSource, sendFiles } from '../src/p2p/transfer/sender';
@@ -53,7 +54,10 @@ async function runSender(
   code: string,
   files: SeededFile[],
   ice: IceConfig = {},
+  secretText = '',
 ) {
+  const secret = secretFromText(secretText);
+  if (!secret) throw new Error('bad secret text');
   const link = signalingNotes();
   const states: string[] = [];
   const peer = createPeer({
@@ -72,7 +76,10 @@ async function runSender(
     files.map((file) =>
       blobSource(new Blob([seededBytes(file.size, file.seed) as BlobPart]), file.name),
     ),
-    { onStats: (stats) => console.log(`[stats] ${formatStats(stats)}`) },
+    {
+      onStats: (stats) => console.log(`[stats] ${formatStats(stats)}`),
+      secure: { secret, code },
+    },
   );
   const elapsedMs = performance.now() - started;
   peer.close();
@@ -80,7 +87,14 @@ async function runSender(
   return { states, elapsedMs };
 }
 
-async function runReceiver(signalBase: string, code: string, ice: IceConfig = {}) {
+async function runReceiver(
+  signalBase: string,
+  code: string,
+  ice: IceConfig = {},
+  secretText = '',
+) {
+  const secret = secretFromText(secretText);
+  if (!secret) throw new Error('bad secret text');
   const link = signalingNotes();
   const states: string[] = [];
   const peer = createPeer({
@@ -96,6 +110,7 @@ async function runReceiver(signalBase: string, code: string, ice: IceConfig = {}
   const started = performance.now();
   const received = await receiveFiles(channel, {
     onStats: (stats) => console.log(`[stats] ${formatStats(stats)}`),
+    secure: { secret, code },
   });
   const elapsedMs = performance.now() - started;
   const files = [];

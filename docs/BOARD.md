@@ -9,15 +9,14 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S3: Crypto. Keys from the secret, proof before file names, checksums end to end. Locks D-004 first.
+- S4: Sealed relay. Edge relay forwards ciphertext where the direct path fails. Locks D-003 first.
 
 ## Next
 
-- S4: Sealed relay. Edge relay forwards ciphertext where the direct path fails.
+- S5: Resume and streaming to disk where the browser allows it.
 
 ## Backlog
 
-- S5: Resume and streaming to disk where the browser allows it.
 - S6: Hybrid switch. Large files go P2P, small and offline stay on R2, one interface.
 - S7: Tests and the cross-device check.
 - S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
@@ -30,6 +29,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 ## Done
 
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
+- S3: Crypto. AES-GCM via WebCrypto, HKDF keys from the fragment secret, mutual proof before file names, sealed manifest and chunks, SHA-256 end to end. Proof: 84 tests pass; end-to-end 256 MiB hash match with crypto on, wrong-secret receiver refused before names move, 11 Dec 2026.
 - S2: Direct transfer. WebRTC peer and data channel, 64 KiB chunks, backpressure, live stats both sides (speed, ETA, duration, progress). Proof: 69 tests pass; end-to-end 384 MiB plus a second file, SHA-256 match, on Muse's server through a local relay stand-in because direct UDP is blocked there. Direct-path proof stands for the Mac run. 11 Dec 2026.
 - S1: Signaling. `drop-signal` Worker with one Durable Object per room, hibernation WebSockets, role refusal, note allowlist and 64 KB cap, presence frames. Client and secret-in-fragment link code in `src/p2p/signaling/`. Proof: 38 tests pass, app and worker typecheck pass, end-to-end pairing proof green on Muse's server, 11 Dec 2026. Mac test stands after pull.
 - S0: Setup. Board, folders, and diagrams in the repo on branch `p2p-mode`. Current code read: React 19, Vite, Astryx, Pages Functions, R2 binding FILES, KV binding CODES, no Durable Object binding yet. Proof: commits `3c13ca4` and `99a495e`, read back from GitHub, 11 Dec 2026.
@@ -39,7 +39,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 - D-001: Code shape. Locked: 6-letter code, secret in the link fragment.
 - D-002: Signaling host. Locked: separate Worker, one Durable Object per room.
 - D-003: Relay form. Open.
-- D-004: Crypto layer. Open.
+- D-004: Crypto layer. Locked: AES-GCM via WebCrypto, HKDF from the fragment secret.
 - D-005: Chunk and resume rules. Locked: 64 KiB chunks, 4/1 MiB backpressure marks, ack window in S5.
 - D-006: Size line between P2P and R2. Open.
 

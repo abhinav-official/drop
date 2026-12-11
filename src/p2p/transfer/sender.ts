@@ -15,6 +15,8 @@ import {
   type TransferChannel,
 } from './protocol';
 import { createStatsEmitter, type TransferStats } from './stats';
+import { Sha256 } from '../crypto/sha256';
+import { FrameKind, SecureSession, type SecureOptions } from '../crypto/session';
 
 /** A file the sender can read in slices. A Blob adapts through blobSource. */
 export interface SendableFile {
@@ -53,19 +55,54 @@ export interface SendOptions {
   completeTimeoutMs?: number;
   highWaterBytes?: number;
   lowWaterBytes?: number;
+  /**
+   * Secure session (S3): mutual proof before the manifest, every
+   * frame AES-GCM sealed, per-file SHA-256 in the done frame.
+   * Without it, S2 clear frames stand.
+   */
+  secure?: SecureOptions;
+}
+
+interface CompleteWait {
+  promise: Promise<void>;
+  /** Start the timeout clock. Call once the done frame stands sent,
+   * so a long transfer never trips it mid-send. */
+  arm: () => void;
 }
 
 function waitForComplete(
   channel: TransferChannel,
   timeoutMs: number,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
+  session: SecureSession | null = null,
+): CompleteWait {
+  let armTimer: () => void = () => undefined;
+  const promise = new Promise<void>((resolve, reject) => {
     const cleanup = () => {
       clearTimeout(timer);
       channel.removeEventListener('message', onMessage as never);
       channel.removeEventListener('close', onClose as never);
     };
     const onMessage = (event: MessageEvent) => {
+      if (event.data instanceof ArrayBuffer) {
+        if (!session) return;
+        void session
+          .open(event.data)
+          .then((frame) => {
+            if (frame.kind === FrameKind.Complete) {
+              cleanup();
+              resolve();
+            } else if (frame.kind === FrameKind.Error) {
+              const body = session.parseJson(frame) as { message?: unknown };
+              cleanup();
+              reject(new Error(`receiver error: ${String(body.message)}`));
+            }
+          })
+          .catch((error: Error) => {
+            cleanup();
+            reject(error);
+          });
+        return;
+      }
       if (typeof event.data !== 'string') return;
       let frame: { type?: unknown; message?: unknown };
       try {
@@ -85,13 +122,17 @@ function waitForComplete(
       cleanup();
       reject(new Error('channel closed before receiver completed'));
     };
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(new Error('receiver complete frame timed out'));
-    }, timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    armTimer = () => {
+      timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('receiver complete frame timed out'));
+      }, timeoutMs);
+    };
     channel.addEventListener('message', onMessage as never);
     channel.addEventListener('close', onClose as never);
   });
+  return { promise, arm: () => armTimer() };
 }
 
 function waitForDrain(
@@ -158,13 +199,37 @@ export async function sendFiles(
   const reportStats = () =>
     stats?.update(Math.max(0, totalSent - channel.bufferedAmount));
 
-  channel.send(manifestText);
+  let session: SecureSession | null = null;
+  if (options.secure) {
+    // Proof before names: no manifest leaves until the receiver
+    // proves it holds the secret.
+    ({ session } = await SecureSession.handshake(channel, 'sender', options.secure));
+  }
+  // Listen for complete/error from the start: a receiver abort
+  // mid-send must not fall on the floor while chunks still flow.
+  const completeWait = waitForComplete(
+    channel,
+    options.completeTimeoutMs ?? 30_000,
+    session,
+  );
+  let receiverFailure: Error | null = null;
+  void completeWait.promise.catch((error: Error) => {
+    receiverFailure = error;
+  });
+  if (session) {
+    channel.send(await session.sealJson(FrameKind.Manifest, manifest));
+  } else {
+    channel.send(manifestText);
+  }
 
+  const hashes: Array<{ id: number; sha256: string }> = [];
   try {
   for (const entry of manifest.files) {
     const file = files[entry.id];
+    const hasher = session ? new Sha256() : null;
     let fileSent = 0;
     for (let index = 0; index < entry.chunks; index++) {
+      if (receiverFailure) throw receiverFailure;
       if (channel.bufferedAmount > highWater) {
         await waitForDrain(channel, lowWater);
       }
@@ -179,7 +244,14 @@ export async function sendFiles(
           `short read on ${file.name}: wanted ${end - start} bytes, got ${payload.byteLength}`,
         );
       }
-      channel.send(encodeChunk(entry.id, index, payload));
+      hasher?.update(payload);
+      if (session) {
+        channel.send(
+          await session.seal(FrameKind.Chunk, payload, { fileId: entry.id, index }),
+        );
+      } else {
+        channel.send(encodeChunk(entry.id, index, payload));
+      }
       fileSent += payload.byteLength;
       totalSent += payload.byteLength;
       reportStats();
@@ -192,6 +264,7 @@ export async function sendFiles(
         totalSize,
       });
     }
+    if (hasher) hashes.push({ id: entry.id, sha256: hasher.digestHex() });
     if (entry.chunks === 0) {
       options.onProgress?.({
         fileId: entry.id,
@@ -204,8 +277,13 @@ export async function sendFiles(
     }
   }
 
-  channel.send(JSON.stringify({ type: 'done' }));
-  await waitForComplete(channel, options.completeTimeoutMs ?? 30_000);
+  if (session) {
+    channel.send(await session.sealJson(FrameKind.Done, { type: 'done', hashes }));
+  } else {
+    channel.send(JSON.stringify({ type: 'done' }));
+  }
+  completeWait.arm();
+  await completeWait.promise;
   stats?.finish(totalSize);
   } catch (error) {
     stats?.stop();

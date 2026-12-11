@@ -10,7 +10,7 @@
  * browser. The default builds a real RTCPeerConnection.
  */
 
-import type { NoteFrame, NoteType, Role } from '../signaling/types';
+import type { NoteFrame, NoteType, PresenceEvent, Role } from '../signaling/types';
 
 export type PeerState = 'connecting' | 'connected' | 'failed' | 'closed';
 
@@ -34,16 +34,29 @@ export interface NoteChannel {
  */
 export function signalingNotes(): {
   notes: NoteChannel;
-  handlers: { onNote: (note: NoteFrame) => void };
+  handlers: {
+    onNote: (note: NoteFrame) => void;
+    onPresence: (event: PresenceEvent) => void;
+  };
   attach: (client: { sendNote: (type: NoteType, data?: unknown) => void }) => void;
 } {
   const subscribers = new Set<(note: NoteFrame) => void>();
   const queued: Array<{ type: NoteType; data?: unknown }> = [];
   let client: { sendNote: (type: NoteType, data?: unknown) => void } | null = null;
+  // The room drops notes sent to an absent peer, so outbound notes
+  // stand queued until presence says the peer is in the room. An
+  // offer sent into an empty room would never be answered.
+  let peerHere = false;
+  const flush = () => {
+    if (!client || !peerHere) return;
+    for (const note of queued.splice(0)) {
+      client.sendNote(note.type, note.data);
+    }
+  };
   return {
     notes: {
       sendNote(type, data) {
-        if (client) client.sendNote(type, data);
+        if (client && peerHere) client.sendNote(type, data);
         else queued.push({ type, data });
       },
       onNote(handler) {
@@ -55,12 +68,14 @@ export function signalingNotes(): {
       onNote(note) {
         for (const handler of subscribers) handler(note);
       },
+      onPresence(event) {
+        peerHere = event === 'peer-present' || event === 'peer-joined';
+        if (peerHere) flush();
+      },
     },
     attach(connected) {
       client = connected;
-      for (const note of queued.splice(0)) {
-        client.sendNote(note.type, note.data);
-      }
+      flush();
     },
   };
 }

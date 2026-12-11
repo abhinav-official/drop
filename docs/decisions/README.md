@@ -8,6 +8,6 @@ An open decision holds no code.
 | D-001 | Code shape: 6-letter code, secret in link fragment | Locked 11 Dec 2026 |
 | D-002 | Signaling host: Worker plus Durable Object per room | Locked 11 Dec 2026 |
 | D-003 | Relay form: edge sealed relay | Open |
-| D-004 | Crypto layer above the data channel | Open |
+| D-004 | Crypto layer: AES-GCM via WebCrypto, HKDF from secret | Locked 11 Dec 2026 |
 | D-005 | Chunk and resume rules: 64 KiB chunks, 4/1 MiB marks | Locked 11 Dec 2026 |
 | D-006 | Size line between P2P and R2 | Open |

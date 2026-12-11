@@ -23,8 +23,10 @@ Resume and streaming to disk stand in S5; the relay path stands in S4.
 
 Limits, stated plainly:
 
-- No app-layer crypto yet (S3). File names travel in clear inside the
-  DTLS-encrypted channel; proof before names arrives with S3.
+- Crypto stands in S3 and rides the `secure: { secret, code }`
+  option on `sendFiles` / `receiveFiles`: mutual proof before the
+  manifest, AES-GCM sealed frames, per-file SHA-256 verified at
+  done. Without the option, S2 clear frames stand inside DTLS.
 - No resume yet (S5). A dropped connection restarts the session.
 - No disk streaming yet (S5). Received parts stand in memory until the
   file completes, so very large files cost receiver memory.
