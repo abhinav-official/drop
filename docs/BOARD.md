@@ -9,15 +9,15 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
+- S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
 
 ## Next
 
-- S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
+- None.
 
 ## Backlog
 
-- None.
+- Open-source the repo and write the plain build write-up (what broke: NAT paths, chunking, resume, relay removal, insecure-address silent wait).
 
 ## Review
 
@@ -25,6 +25,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Done
 
+- S8: Ship. Direct mode live on drop.zcurv.com. Proof: signal Workers deployed and git-connected (drop-signal on main, drop-signal-preview on p2p-mode, root worker/), signal hosts answer with valid TLS; Pages signal values in wrangler.toml vars; preview Direct proof 31,457,280 bytes hash match; merge 3eb3a34 to main; production Direct proof 31,457,280 bytes, SHA-256 match, wall 3,171 ms; production Code smoke 123,457 bytes up and back, SHA-256 match; /r/ path serves the app; 11 Dec 2026.
 - S7: Tests and the cross-device check. Proof: Mac tests 119 pass, interface and resume end-to-end direct pass on the Mac; cross-device Mac to phone, 717,986,609-byte file, live speed, ETA, duration and progress watched on the phone, SHA-256 match on both sides (`0d1e6b33…`), 11 Dec 2026. Faults found and fixed on the way: modal outside-tap close, insecure-address silent wait (now fails fast in plain words), modal scroll and mobile layout, animated rounded numbers.
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
 - S6: Hybrid switch. Code and Direct modes in one interface, smart default above 25 MiB, live transfer detail both sides. Proof: 126 tests pass; interface end-to-end 32 MiB through the real screens, hash match, screenshots checked, 11 Dec 2026.
