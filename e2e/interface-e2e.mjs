@@ -308,6 +308,68 @@ try {
     () => document.querySelector('[data-testid="direct-code"]')?.textContent?.trim() ?? '',
   );
   check('room code stands in the modal', /^[A-Z0-9]{6}$/.test(code), code);
+  const localWarning = await senderPage.evaluate(
+    () => document.querySelector('[data-testid="local-link-warning"]')?.textContent ?? '',
+  );
+  check(
+    'local link stands named as this-machine-only',
+    localWarning.includes('works on this machine only'),
+  );
+
+  // Outside tap while waiting must not close the modal or kill
+  // the session: the created link stands recoverable.
+  const clickButtonByText = async (page, text) => {
+    await page.evaluate((needle) => {
+      const target = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === needle,
+      );
+      if (!target) throw new Error(`button "${needle}" not found`);
+      target.click();
+    }, text);
+  };
+  const modalOpen = async (page) =>
+    page.evaluate(
+      () => Boolean(document.querySelector('[data-testid="direct-send-modal"]')),
+    );
+  await senderPage.mouse.click(24, 24);
+  await sleep(600);
+  check('outside tap while waiting does not close the modal', await modalOpen(senderPage));
+  await senderPage.screenshot({ path: join(SHOTS, 'after-desktop.png') });
+  // Width only: mobile emulation reloads the page in puppeteer.
+  await senderPage.setViewport({ width: 390, height: 844 });
+  await sleep(600);
+  check('modal stands open at mobile width', await modalOpen(senderPage));
+  await senderPage.screenshot({ path: join(SHOTS, 'after-mobile.png') });
+  await senderPage.setViewport({ width: 1280, height: 900 });
+  await sleep(400);
+
+  // Close icon asks plain confirmation; Hide keeps the session
+  // live and the home bar brings the modal back, same link.
+  await senderPage.evaluate(() => {
+    const target = document.querySelector('button[aria-label="Close"]');
+    if (!target) throw new Error('close icon not found');
+    target.click();
+  });
+  await waitForText(senderPage, 'Stop this send?', 10_000, 'sender');
+  check('close icon asks confirmation before stopping', true);
+  check(
+    'confirmation states the link dies',
+    (await pageText(senderPage)).includes('the link dies'),
+  );
+  await clickButtonByText(senderPage, 'Hide');
+  await sleep(600);
+  check('Hide closes the modal view only', !(await modalOpen(senderPage)));
+  const barText = await senderPage.evaluate(
+    () => document.querySelector('[data-testid="live-session-bar"]')?.textContent ?? '',
+  );
+  check('live session bar stands with the code', barText.includes(code), barText.trim());
+  await clickButtonByText(senderPage, 'Reopen');
+  await sleep(600);
+  check('Reopen brings the modal back', await modalOpen(senderPage));
+  const linkAfterReopen = await senderPage.evaluate(
+    () => document.querySelector('[data-testid="direct-link"]')?.textContent?.trim() ?? '',
+  );
+  check('link stands the same after reopen', linkAfterReopen === link);
 
   const receiverUrl = link.replace(
     origin,
@@ -331,6 +393,7 @@ try {
   const deadline = Date.now() + 240_000;
   let senderDone = false;
   let receiverDone = false;
+  let outsideTapChecked = false;
   while (Date.now() < deadline && !(senderDone && receiverDone)) {
     for (const [label, page] of [['sender', senderPage], ['receiver', receiverPage]]) {
       const text = await pageText(page).catch(() => '');
@@ -361,6 +424,21 @@ try {
         await page.screenshot({ path: join(SHOTS, `${label}-mid.png`) });
         shot[label] = true;
         console.log(`[${label}] mid-transfer screenshot at ${percent}%`);
+      }
+      if (
+        label === 'sender' &&
+        !outsideTapChecked &&
+        percent !== null &&
+        percent > 5 &&
+        percent < 90
+      ) {
+        outsideTapChecked = true;
+        await senderPage.mouse.click(24, 24);
+        await sleep(500);
+        const stillOpen = await senderPage.evaluate(
+          () => Boolean(document.querySelector('[data-testid="direct-send-modal"]')),
+        );
+        check('outside tap during transfer does not close the modal', stillOpen);
       }
       if (label === 'sender' && text.includes('Sent directly')) senderDone = true;
       if (label === 'receiver' && text.includes('Received')) receiverDone = true;

@@ -34,6 +34,21 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
   const [choice, setChoice] = useState<SendMode | null>(null);
   const decision = files.length > 0 ? decideModeForFiles(files, choice) : null;
   const directActive = direct.directSendState.kind !== 'idle';
+  // Hiding the modal view never kills the live session. The bar
+  // below stands as the road back to the link until the session
+  // finishes or the user stops it.
+  const [hiddenCode, setHiddenCode] = useState<string | null>(null);
+  const directCode =
+    direct.directSendState.kind === 'idle'
+      ? null
+      : (direct.directSendState.code ?? 'live');
+  const modalOpen = directActive && hiddenCode !== directCode;
+  const directPercent =
+    direct.directSendState.kind === 'active'
+      ? (direct.directSendState.stats?.percent ?? null)
+      : direct.directSendState.kind === 'done'
+        ? 100
+        : null;
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
@@ -128,12 +143,50 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
           linkCopied={linkCopied}
         />
       )}
-      {files.length > 0 && directActive && (
+      {directActive && !modalOpen && (
+        <div
+          data-testid="live-session-bar"
+          style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFF3EC', border: '1px solid #F5D9C8', borderRadius: 14, padding: '12px 14px' }}
+        >
+          <span style={{ width: 10, height: 10, borderRadius: 5, background: '#E03E00', flexShrink: 0 }} />
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Text as="span" style={{ fontSize: 14, fontWeight: 600 }}>
+              {direct.directSendState.kind === 'done'
+                ? 'Direct send finished'
+                : direct.directSendState.kind === 'error'
+                  ? 'Direct send stopped'
+                  : 'Direct send live'}
+              {directCode && directCode !== 'live' ? ` · ${directCode}` : ''}
+            </Text>
+            <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>
+              {direct.directSendState.kind === 'active'
+                ? directPercent !== null && directPercent > 0
+                  ? `${directPercent.toFixed(1)}% sent. The link stands inside.`
+                  : 'Waiting for the receiver. The link stands inside.'
+                : 'Open it to see the result.'}
+            </Text>
+          </div>
+          <Button
+            label="Reopen"
+            variant="primary"
+            style={{ height: 40, borderRadius: 10, background: '#E03E00', color: '#FFFFFF', border: 'none', padding: '0 18px', fontWeight: 600, flexShrink: 0 }}
+            onClick={() => setHiddenCode(null)}
+          >
+            Reopen
+          </Button>
+        </div>
+      )}
+      {files.length > 0 && directActive && modalOpen && (
         <DirectSendModal
           files={files}
           state={direct.directSendState as Exclude<typeof direct.directSendState, { kind: 'idle' }>}
-          onCancel={direct.cancelDirect}
+          onCancel={() => {
+            setHiddenCode(null);
+            direct.cancelDirect();
+          }}
+          onHide={() => setHiddenCode(directCode)}
           onDone={() => {
+            setHiddenCode(null);
             direct.resetDirect();
             onReset();
           }}
