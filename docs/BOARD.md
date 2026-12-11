@@ -9,15 +9,14 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S1: Signaling. Room code plus secret words. Edge endpoint pairs the two browsers, then steps out. Locks D-001 and D-002 first.
+- S2: Direct transfer. WebRTC data channel, chunked send and receive.
 
 ## Next
 
-- S2: Direct transfer. WebRTC data channel, chunked send and receive.
+- S3: Crypto. Keys from the secret, proof before file names, checksums end to end.
 
 ## Backlog
 
-- S3: Crypto. Keys from the secret, proof before file names, checksums end to end.
 - S4: Sealed relay. Edge relay forwards ciphertext where the direct path fails.
 - S5: Resume and streaming to disk where the browser allows it.
 - S6: Hybrid switch. Large files go P2P, small and offline stay on R2, one interface.
@@ -32,6 +31,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 ## Done
 
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
+- S1: Signaling. `drop-signal` Worker with one Durable Object per room, hibernation WebSockets, role refusal, note allowlist and 64 KB cap, presence frames. Client and secret-in-fragment link code in `src/p2p/signaling/`. Proof: 38 tests pass, app and worker typecheck pass, end-to-end pairing proof green on Muse's server, 11 Dec 2026. Mac test stands after pull.
 - S0: Setup. Board, folders, and diagrams in the repo on branch `p2p-mode`. Current code read: React 19, Vite, Astryx, Pages Functions, R2 binding FILES, KV binding CODES, no Durable Object binding yet. Proof: commits `3c13ca4` and `99a495e`, read back from GitHub, 11 Dec 2026.
 
 ## Decisions
@@ -50,3 +50,4 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 - Diagrams stand as Mermaid in Markdown. GitHub renders the preview.
 - The secret never leaves the device. The server sees a room number and ciphertext.
 - No file bytes touch our storage in P2P mode.
+- Build and end-to-end test on Muse's server first. Then pull to the Mac and test there. Cross-device testing stands after the build finishes.

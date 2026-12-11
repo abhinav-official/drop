@@ -1,0 +1,17 @@
+name = "drop-signal"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# One Room object per room code. SQLite-backed, so the free plan holds it.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# Preview rooms stand apart from production by this prefix (D-002).
+# Empty in production; set to "preview:" in the preview environment.
+[vars]
+ROOM_PREFIX = ""
