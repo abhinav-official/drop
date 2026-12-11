@@ -1,18 +1,204 @@
+/* drop home: responsive layout, modal scroll, product polish.
+   Inline styles carry the desktop shape; classes here carry the
+   breakpoints, scroll regions, and interaction states. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #fafaf8;
+}
+
+button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #e03e00;
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* ---------- shell ---------- */
+
+.drop-shell {
+  min-height: 100dvh;
+}
+
+.drop-title {
+  font-size: clamp(30px, 6vw, 40px) !important;
+  text-wrap: balance;
+}
+
+.drop-subtitle {
+  font-size: clamp(15px, 2.4vw, 17px) !important;
+  text-wrap: balance;
+}
+
+.drop-main {
+  min-width: 0;
+}
+
+.drop-panel {
+  min-width: 0;
+  box-shadow:
+    0 1px 2px rgba(20, 20, 20, 0.04),
+    0 12px 36px rgba(20, 20, 20, 0.08) !important;
+}
+
+/* ---------- dropzone ---------- */
+
 .dropzone:hover {
   border-color: #141414;
-  background: #FAFAF8;
+  background: #fafaf8;
 }
 
 .dropzone.dragover {
   background: rgba(224, 62, 0, 0.06);
-  border: 1px solid #E03E00;
+  border: 1px solid #e03e00;
+}
+
+.dropzone:focus-visible {
+  outline: 2px solid #e03e00;
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------- code input ---------- */
+
+.code-input-row {
+  width: 100%;
+  max-width: 380px;
+  margin-inline: auto;
+}
+
+.code-box {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 52px;
 }
 
 .code-box:focus,
 .astryx-text-input input:focus {
-  border-color: #E03E00;
+  border-color: #e03e00;
   box-shadow: 0 0 0 3px rgba(224, 62, 0, 0.12);
 }
+
+/* ---------- modal scroll ----------
+   The Dialog caps height; the shell inside stands as a column with
+   a fixed header, a scrolling body, and a fixed action footer, so
+   no content stands cut and actions stay reachable. */
+
+.modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 56px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-header {
+  flex: 0 0 auto;
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid #f0ede8;
+  background: #ffffff;
+}
+
+.modal-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+  text-align: center;
+}
+
+.modal-footer {
+  flex: 0 0 auto;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f0ede8;
+  background: #ffffff;
+}
+
+.modal-close {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 22px !important;
+  flex: 0 0 auto;
+}
+
+.modal-close:hover {
+  background: #efece6 !important;
+}
+
+/* Plain dialogs (upload, receive, help) scroll the same way. */
+.dialog-scroll {
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- transfer detail ---------- */
+
+.transfer-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-row {
+  min-width: 0;
+}
+
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.file-row {
+  min-height: 44px;
+}
+
+.file-list-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+/* ---------- animation ---------- */
 
 @keyframes fadeSlideIn {
   from {
@@ -61,14 +247,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-in {
-    animation: none;
-  }
-  .pulse {
-    animation: none;
-  }
+  .anim-in,
+  .pulse,
   .live-dot {
     animation: none;
+  }
+  button:not(:disabled) {
+    transition: none;
+  }
+  button:not(:disabled):active {
+    transform: none;
   }
 }
 
@@ -77,7 +265,14 @@ dialog {
   outline: none !important;
 }
 
-@media (max-width: 640px) {
+dialog::backdrop {
+  background: rgba(20, 20, 20, 0.42);
+  backdrop-filter: blur(3px);
+}
+
+/* ---------- breakpoints ---------- */
+
+@media (max-width: 860px) {
   .drop-main {
     grid-template-columns: 1fr !important;
   }
@@ -88,6 +283,89 @@ dialog {
 
 @media (max-width: 768px) {
   .watermark {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .drop-shell {
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    align-items: flex-start !important;
+  }
+
+  .drop-header {
+    margin-bottom: 18px !important;
+  }
+
+  .drop-main {
+    gap: 16px !important;
+  }
+
+  .drop-panel {
+    padding: 20px 18px !important;
+    border-radius: 18px !important;
+  }
+
+  .dropzone {
+    min-height: 156px !important;
+    padding: 16px !important;
+  }
+
+  .mode-switch {
+    grid-template-columns: 1fr !important;
+  }
+
+  .mode-option {
+    min-height: 56px;
+  }
+
+  .modal-header {
+    padding: 16px 16px 10px;
+  }
+
+  .modal-scroll {
+    padding: 14px 16px;
+    gap: 14px;
+  }
+
+  .modal-footer {
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .direct-code {
+    font-size: 38px !important;
+  }
+
+  .transfer-percent {
+    min-width: 72px !important;
+    font-size: 24px !important;
+  }
+
+  .live-bar {
+    flex-wrap: wrap;
+  }
+
+  .live-bar-reopen {
+    min-height: 44px !important;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .drop-shell {
+    padding-inline: 12px !important;
+  }
+
+  .drop-panel {
+    padding: 18px 14px !important;
+  }
+
+  .direct-code {
+    font-size: 34px !important;
+    letter-spacing: 0.1em !important;
+  }
+
+  .file-row-size {
     display: none;
   }
 }

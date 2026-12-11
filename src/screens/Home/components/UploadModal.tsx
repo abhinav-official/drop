@@ -24,10 +24,10 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
   const code = isDone ? (sendState as { kind: 'done'; code: string }).code : '';
 
   return (
-    <Dialog isOpen={true} onOpenChange={(open) => { if (!open) onCancel(); }} width={420} purpose="info" padding={6} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
-      <div style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
+    <Dialog isOpen={true} onOpenChange={(open) => { if (!open) onCancel(); }} width={420} maxHeight="calc(100dvh - 32px)" purpose="info" padding={0} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
+      <div className="dialog-scroll" style={{ position: 'relative', background: '#FFFFFF', border: 'none', outline: 'none', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
         {!isDone && (
-          <button type="button" aria-label="Close" onClick={onCancel} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', cursor: 'pointer', color: '#6F6F6F', padding: 4, borderRadius: 6 }}>
+          <button type="button" aria-label="Close" onClick={onCancel} className="modal-close" style={{ position: 'absolute', top: 8, right: 8, background: '#F5F3EF', border: 'none', cursor: 'pointer', color: '#141414', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CloseIcon />
           </button>
         )}
@@ -36,15 +36,15 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
             <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(224,62,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <CheckIcon />
             </div>
-            <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: '0.12em', lineHeight: 1 }}>{code}</div>
+            <div className="direct-code" style={{ fontSize: 56, fontWeight: 700, letterSpacing: '0.12em', lineHeight: 1, paddingLeft: '0.12em' }}>{code}</div>
             <div style={{ display: 'flex', gap: 8, width: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <Button label="Copy code" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onCopy(code)}>
+              <Button label="Copy code" variant="secondary" style={{ height: 48, borderRadius: 10, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: '1 1 100px' }} onClick={() => onCopy(code)}>
                 Copy code
               </Button>
-              <Button label="Share" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onShare(code, file.name)}>
+              <Button label="Share" variant="secondary" style={{ height: 48, borderRadius: 10, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onShare(code, file.name)}>
                 Share
               </Button>
-              <Button label="Copy link" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onCopyLink(code)}>
+              <Button label="Copy link" variant="secondary" style={{ height: 48, borderRadius: 10, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={() => onCopyLink(code)}>
                 {linkCopied ? 'Link copied' : 'Copy link'}
               </Button>
             </div>
@@ -56,7 +56,7 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
           <>
             <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0 }}>{(sendState as { kind: 'error'; message: string }).message}</Text>
             <div style={{ display: 'flex', gap: 12, width: '100%' }}>
-              <Button label="Close" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={onCancel}>
+              <Button label="Close" variant="secondary" style={{ height: 48, borderRadius: 10, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', flex: 1 }} onClick={onCancel}>
                 Close
               </Button>
               <Button label="Try again" variant="primary" width="100%" style={{ height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none', flex: 1 }} onClick={onTryAgain}>
@@ -79,7 +79,7 @@ export function UploadModal({ file, progress, sendState, onCancel, onTryAgain, o
               </div>
               <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', minWidth: 36, textAlign: 'right' }}>{progress}%</Text>
             </div>
-            <Button label="Cancel upload" variant="secondary" style={{ height: 40, borderRadius: 8, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', width: '100%' }} onClick={onCancel}>
+            <Button label="Cancel upload" variant="secondary" style={{ height: 48, borderRadius: 10, background: '#FFFFFF', color: '#141414', border: '1px solid #E6E4DF', width: '100%' }} onClick={onCancel}>
               Cancel upload
             </Button>
           </>

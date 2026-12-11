@@ -1,0 +1,1 @@
+{"devDependencies":{"@cloudflare/workers-types":"^4.20241101.0","typescript":"^5.6.0","wrangler":"^4.0.0"},"name":"drop-signal","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev --local --port 8787","e2e":"node e2e/signaling-e2e.mjs","typecheck":"tsc --noEmit"},"type":"module","version":"0.0.0"}

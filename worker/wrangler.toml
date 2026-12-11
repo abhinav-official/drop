@@ -1,0 +1,41 @@
+name = "drop-signal"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# One Room object per room code. SQLite-backed, so the free plan holds it.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# Preview rooms stand apart from production by this prefix (D-002).
+# Empty in production; set to "preview:" in the preview environment.
+[vars]
+ROOM_PREFIX = ""
+
+# Production route (S8 ship). Custom domain creates its DNS record.
+[[routes]]
+pattern = "signal.drop.zcurv.com"
+custom_domain = true
+
+# Preview worker: separate rooms by prefix (D-002).
+[env.preview]
+name = "drop-signal-preview"
+
+[env.preview.vars]
+ROOM_PREFIX = "preview:"
+
+[[env.preview.routes]]
+pattern = "signal-preview.drop.zcurv.com"
+custom_domain = true
+
+[[env.preview.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[env.preview.migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
