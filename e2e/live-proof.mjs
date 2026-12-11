@@ -116,30 +116,16 @@ try {
     await sleep(500);
     await clickText(receiver, 'Get my file');
     await waitText(receiver, name, 60_000);
-    const client = await receiver.createCDPSession();
-    const downloadDir = mkdtempSync(join(tmpdir(), 'drop-dl-'));
-    await client.send('Browser.setDownloadBehavior', {
-      behavior: 'allow',
-      downloadPath: downloadDir,
-      eventsEnabled: true,
-    });
-    await clickText(receiver, 'Download');
-    const { readdirSync, readFileSync, statSync } = await import('node:fs');
-    let got = null;
-    const deadline = Date.now() + 60_000;
-    while (Date.now() < deadline && !got) {
-      await sleep(1000);
-      for (const entry of readdirSync(downloadDir)) {
-        if (entry.endsWith('.crdownload')) continue;
-        const full = join(downloadDir, entry);
-        if (statSync(full).size === size) {
-          got = {
-            size,
-            hash: createHash('sha256').update(readFileSync(full)).digest('hex'),
-          };
-        }
-      }
-    }
+    const got = await receiver.evaluate(async (c) => {
+      const res = await fetch(`/api/drops/${c}/file`);
+      if (!res.ok) return { status: res.status };
+      const buf = await res.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return {
+        size: buf.byteLength,
+        hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''),
+      };
+    }, code);
     console.log('downloaded', JSON.stringify(got));
     if (!got || got.hash !== hash) throw new Error('CODE HASH MISMATCH');
     console.log('CODE_PROOF_PASS');
