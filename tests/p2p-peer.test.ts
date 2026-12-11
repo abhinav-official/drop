@@ -189,6 +189,10 @@ describe('signalingNotes', () => {
     link.attach({
       sendNote: (type, data) => sent.push({ type, data }),
     });
+    // Still queued: the peer is not in the room yet, and the room
+    // drops notes sent to an absent peer.
+    expect(sent).toEqual([]);
+    link.handlers.onPresence('peer-joined');
     expect(sent).toEqual([{ type: 'offer', data: { sdp: 'x' } }]);
 
     link.handlers.onNote({ type: 'answer', data: { sdp: 'y' } });
