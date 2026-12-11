@@ -5,8 +5,8 @@ An open decision holds no code.
 
 | ID | Decision | State |
 |---|---|---|
-| D-001 | Code shape: room code plus secret words | Open |
-| D-002 | Signaling host on Cloudflare | Open |
+| D-001 | Code shape: 6-letter code, secret in link fragment | Locked 11 Dec 2026 |
+| D-002 | Signaling host: Worker plus Durable Object per room | Locked 11 Dec 2026 |
 | D-003 | Relay form: edge sealed relay | Open |
 | D-004 | Crypto layer above the data channel | Open |
 | D-005 | Chunk and resume rules | Open |

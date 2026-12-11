@@ -36,8 +36,8 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Decisions
 
-- D-001: Code shape. Open.
-- D-002: Signaling host on Cloudflare. Open.
+- D-001: Code shape. Locked: 6-letter code, secret in the link fragment.
+- D-002: Signaling host. Locked: separate Worker, one Durable Object per room.
 - D-003: Relay form. Open.
 - D-004: Crypto layer. Open.
 - D-005: Chunk and resume rules. Open.
