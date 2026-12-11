@@ -1,0 +1,14 @@
+{
+  "name": "drop-p2p-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Scratch package for the S2 direct-transfer proof. Not an app dependency.",
+  "scripts": {
+    "e2e": "node direct-transfer-e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "puppeteer-core": "^23.0.0"
+  }
+}

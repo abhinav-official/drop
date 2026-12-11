@@ -1,4 +1,14 @@
 # peer
 
-The WebRTC peer connection and its data channel.
-Owns connect, reconnect, and channel state. Board card S2.
+The WebRTC peer connection and its data channel. Board card S2, shipped.
+
+- `peer.ts`: `createPeer({ role, notes })`. Sender creates the channel
+  and the offer; receiver answers. ICE notes flow through the S1
+  signaling client; early candidates queue until the remote description
+  stands. `signalingNotes()` adapts the S1 client to the peer.
+- State events: `connecting`, `connected` (channel open), `failed`,
+  `closed`. A connect timeout reports `failed` instead of hanging.
+- STUN only: public Google STUN. No TURN. Where the direct path fails,
+  state reports `failed` honestly; the sealed relay is S4.
+- The RTC factory is injectable, so tests drive the note flow with a
+  fake. The default builds a real `RTCPeerConnection`.

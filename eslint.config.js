@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.wrangler', 'worker/.wrangler'] },
+  { ignores: ['dist', 'node_modules', '.wrangler', 'worker/.wrangler', 'e2e/.build'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
