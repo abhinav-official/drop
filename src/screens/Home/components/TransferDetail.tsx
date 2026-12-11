@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import {
   formatDuration,
@@ -9,6 +10,7 @@ import {
 import type { FileProgress } from '../../../lib/file-progress';
 import type { ResumeInfo } from '../../../p2p/transfer/sender';
 import type { TransferStats } from '../../../p2p/transfer/stats';
+import { AnimatedNumber } from './AnimatedNumber';
 import { FileProgressList } from './FileProgressList';
 import { TransferVisual, type TransferVisualPhase } from './TransferVisual';
 
@@ -23,7 +25,7 @@ interface TransferDetailProps {
   files?: FileProgress[];
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div
       className="stat-row"
@@ -35,7 +37,15 @@ function Row({ label, value }: { label: string; value: string }) {
       }}
     >
       <span style={{ color: '#6F6F6F' }}>{label}</span>
-      <span className="stat-value" style={{ color: '#141414', fontWeight: 500, textAlign: 'right' }}>
+      <span
+        className="stat-value"
+        style={{
+          color: '#141414',
+          fontWeight: 500,
+          textAlign: 'right',
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
         {value}
       </span>
     </div>
@@ -44,9 +54,10 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /**
  * Live transfer detail, both sides: the block-grid visual with
- * packets streaming at current speed, percent, bytes, current and
- * average speed, ETA, elapsed duration, and one row per file.
- * Browser to browser only (D-007), so no path row stands.
+ * packets streaming at current speed, big percent, rounded size,
+ * current and average speed, time left, elapsed, and one row per
+ * file. Every live number eases between stats ticks; the total
+ * stands still. Browser to browser only (D-007), so no path row.
  */
 export function TransferDetail({
   direction,
@@ -75,39 +86,74 @@ export function TransferDetail({
           as="span"
           className="transfer-percent"
           style={{
-            fontSize: 22,
+            fontSize: 28,
             fontWeight: 700,
             color: '#141414',
-            minWidth: 76,
+            minWidth: 84,
             textAlign: 'right',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {formatPercent(percent)}
+          <AnimatedNumber value={percent} format={formatPercent} />
         </Text>
       </div>
       <div className="transfer-stats">
-      <Row
-        label={direction === 'upload' ? 'Uploaded' : 'Downloaded'}
-        value={
-          stats
-            ? `${formatSize(stats.bytesDone)} of ${formatSize(stats.totalBytes)}`
-            : '—'
-        }
-      />
-      <Row label="Speed now" value={formatSpeed(stats?.currentSpeedBps ?? 0)} />
-      <Row label="Average speed" value={formatSpeed(stats?.averageSpeedBps ?? 0)} />
-      <Row label="Time left" value={formatEta(stats?.etaSeconds ?? null)} />
-      <Row
-        label="Elapsed"
-        value={stats ? formatDuration(stats.elapsedMs) : '0s'}
-      />
-      {resume?.resumed ? (
         <Row
-          label="Resumed"
-          value={`${formatSize(resume.haveBytes)} already held`}
+          label={direction === 'upload' ? 'Uploaded' : 'Downloaded'}
+          value={
+            stats ? (
+              <>
+                <AnimatedNumber value={stats.bytesDone} format={formatSize} />
+                {` of ${formatSize(stats.totalBytes)}`}
+              </>
+            ) : (
+              '—'
+            )
+          }
         />
-      ) : null}
+        <Row
+          label="Speed now"
+          value={
+            <AnimatedNumber
+              value={stats && stats.currentSpeedBps > 0 ? stats.currentSpeedBps : null}
+              format={formatSpeed}
+            />
+          }
+        />
+        <Row
+          label="Average speed"
+          value={
+            <AnimatedNumber
+              value={stats && stats.averageSpeedBps > 0 ? stats.averageSpeedBps : null}
+              format={formatSpeed}
+            />
+          }
+        />
+        <Row
+          label="Time left"
+          value={
+            <AnimatedNumber
+              value={stats?.etaSeconds ?? null}
+              format={(seconds) => formatEta(seconds)}
+            />
+          }
+        />
+        <Row
+          label="Elapsed"
+          value={
+            stats ? (
+              <AnimatedNumber value={stats.elapsedMs} format={formatDuration} />
+            ) : (
+              '0s'
+            )
+          }
+        />
+        {resume?.resumed ? (
+          <Row
+            label="Resumed"
+            value={`${formatSize(resume.haveBytes)} already held`}
+          />
+        ) : null}
       </div>
       <FileProgressList files={files} />
       {notice ? (

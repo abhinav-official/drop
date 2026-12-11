@@ -1,6 +1,7 @@
 import { Text } from '@astryxdesign/core/Text';
 import { formatPercent, formatSize } from '../../../lib/format';
 import type { FileProgress } from '../../../lib/file-progress';
+import { AnimatedNumber } from './AnimatedNumber';
 
 /**
  * One row per file in the set: name, size, state. Waiting stands
@@ -76,7 +77,7 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
           >
             {file.name}
           </Text>
-          <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0 }}>
+          <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
             {formatSize(file.size)}
           </Text>
           <Text
@@ -87,6 +88,7 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
               flexShrink: 0,
               minWidth: 52,
               textAlign: 'right',
+              fontVariantNumeric: 'tabular-nums',
               color:
                 file.state === 'done'
                   ? '#E03E00'
@@ -95,11 +97,16 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
                     : '#9A9A9A',
             }}
           >
-            {file.state === 'done'
-              ? 'Done'
-              : file.state === 'moving'
-                ? formatPercent(file.size > 0 ? (file.doneBytes / file.size) * 100 : 0)
-                : 'Waiting'}
+            {file.state === 'done' ? (
+              'Done'
+            ) : file.state === 'moving' ? (
+              <AnimatedNumber
+                value={file.size > 0 ? (file.doneBytes / file.size) * 100 : 0}
+                format={formatPercent}
+              />
+            ) : (
+              'Waiting'
+            )}
           </Text>
         </div>
       ))}

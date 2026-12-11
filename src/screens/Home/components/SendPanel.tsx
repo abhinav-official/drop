@@ -12,6 +12,8 @@ import { openAdLink } from '../../../lib/ads';
 import { decideModeForFiles, type SendMode } from '../../../lib/mode';
 import { ModeSwitch } from './ModeSwitch';
 import { DirectSendModal } from './DirectSendModal';
+import { AnimatedNumber } from './AnimatedNumber';
+import { formatPercent } from '../../../lib/format';
 import type { useDirectSend } from '../../../hooks/useDirectSend';
 
 interface SendPanelProps {
@@ -160,11 +162,18 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
               {directCode && directCode !== 'live' ? ` · ${directCode}` : ''}
             </Text>
             <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>
-              {direct.directSendState.kind === 'active'
-                ? directPercent !== null && directPercent > 0
-                  ? `${directPercent.toFixed(1)}% sent. The link stands inside.`
-                  : 'Waiting for the receiver. The link stands inside.'
-                : 'Open it to see the result.'}
+              {direct.directSendState.kind === 'active' ? (
+                directPercent !== null && directPercent > 0 ? (
+                  <>
+                    <AnimatedNumber value={directPercent} format={formatPercent} />
+                    {' sent. The link stands inside.'}
+                  </>
+                ) : (
+                  'Waiting for the receiver. The link stands inside.'
+                )
+              ) : (
+                'Open it to see the result.'
+              )}
             </Text>
           </div>
           <Button

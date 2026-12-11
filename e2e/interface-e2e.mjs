@@ -530,7 +530,7 @@ try {
     for (const [label, page] of [['sender', senderPage], ['receiver', receiverPage]]) {
       const text = await pageText(page).catch(() => '');
       if (text.includes('Speed now')) seen[label] += `\n${text}`;
-      const match = text.match(/(\d+\.\d)%/);
+      const match = text.match(/(\d+(?:\.\d)?)%/);
       const percent = match ? Number(match[1]) : null;
       if (!shot[label] && percent !== null && percent > 20 && percent < 90) {
         visual[label] = await page.evaluate(() => {
@@ -580,10 +580,16 @@ try {
         await page.screenshot({
           path: join(SHOTS, label === 'sender' ? 'ux-send-mid-desktop.png' : 'ux-receive-mid-desktop.png'),
         });
+        await page.screenshot({
+          path: join(SHOTS, label === 'sender' ? 'num-send-mid-desktop.png' : 'num-receive-mid-desktop.png'),
+        });
         await page.setViewport({ width: 390, height: 844 });
         await sleep(400);
         await page.screenshot({
           path: join(SHOTS, label === 'sender' ? 'ux-send-mid-mobile.png' : 'ux-receive-mid-mobile.png'),
+        });
+        await page.screenshot({
+          path: join(SHOTS, label === 'sender' ? 'num-send-mid-mobile.png' : 'num-receive-mid-mobile.png'),
         });
         const midOverflow = await horizontalOverflow(page);
         check(
@@ -647,7 +653,11 @@ try {
 
   for (const label of ['sender', 'receiver']) {
     const text = seen[label];
-    check(`${label} detail showed progress percent`, /\d+\.\d%/.test(text));
+    check(`${label} detail showed progress percent`, /\d+(?:\.\d)?%/.test(text));
+    check(
+      `${label} live numbers stand rounded, no long decimals`,
+      !/\d+\.\d{2,}/.test(text),
+    );
     check(`${label} detail showed speed`, /Speed now/.test(text) && /MB\/s/.test(text));
     check(`${label} detail showed average speed`, /Average speed/.test(text));
     check(`${label} detail showed ETA`, /Time left/.test(text));

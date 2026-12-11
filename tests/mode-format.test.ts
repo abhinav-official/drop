@@ -63,34 +63,56 @@ describe('decideMode (D-006 smart default)', () => {
 });
 
 describe('stats formatting', () => {
-  it('sizes scale to GB', () => {
+  it('sizes: one decimal under 100 MB, whole MB/GB above', () => {
     expect(formatSize(512)).toBe('512 B');
     expect(formatSize(1536)).toBe('1.5 KB');
     expect(formatSize(32 * MIB)).toBe('32.0 MB');
-    expect(formatSize(700 * MIB)).toBe('700.0 MB');
-    expect(formatSize(2.5 * 1024 * MIB)).toBe('2.5 GB');
+    expect(formatSize(82.9 * MIB)).toBe('82.9 MB');
+    expect(formatSize(99.9 * MIB)).toBe('99.9 MB');
+    // Rounding at the line leaves no stray decimal.
+    expect(formatSize(99.96 * MIB)).toBe('100 MB');
+    expect(formatSize(100 * MIB)).toBe('100 MB');
+    expect(formatSize(684.7 * MIB)).toBe('685 MB');
+    expect(formatSize(700 * MIB)).toBe('700 MB');
+    expect(formatSize(2.5 * 1024 * MIB)).toBe('3 GB');
+    expect(formatSize(12.4 * 1024 * MIB)).toBe('12 GB');
   });
 
-  it('speed reads per second, dash at zero', () => {
+  it('speed: one decimal under 10 MB/s, whole above, dash at zero', () => {
+    expect(formatSpeed(2.6 * MIB)).toBe('2.6 MB/s');
     expect(formatSpeed(6.2 * MIB)).toBe('6.2 MB/s');
+    expect(formatSpeed(9.9 * MIB)).toBe('9.9 MB/s');
+    expect(formatSpeed(9.96 * MIB)).toBe('10 MB/s');
+    expect(formatSpeed(10 * MIB)).toBe('10 MB/s');
+    expect(formatSpeed(24.4 * MIB)).toBe('24 MB/s');
+    expect(formatSpeed(512 * 1024)).toBe('512 KB/s');
     expect(formatSpeed(0)).toBe('—');
     expect(formatSpeed(Number.NaN)).toBe('—');
   });
 
-  it('ETA and duration read in plain units', () => {
+  it('ETA and duration read in clean units, no fractional seconds', () => {
     expect(formatEta(null)).toBe('—');
     expect(formatEta(45)).toBe('45s');
+    expect(formatEta(45.4)).toBe('45s');
+    expect(formatEta(233)).toBe('3m 53s');
     expect(formatEta(200)).toBe('3m 20s');
+    expect(formatEta(3900)).toBe('1h 5m');
     expect(formatDuration(0)).toBe('0s');
+    expect(formatDuration(20_000)).toBe('20s');
     expect(formatDuration(65_000)).toBe('1m 5s');
     expect(formatDuration(3_900_000)).toBe('1h 5m');
     expect(formatDuration(3_600_000)).toBe('1h');
   });
 
-  it('percent clamps and keeps one decimal', () => {
-    expect(formatPercent(46.04)).toBe('46.0%');
-    expect(formatPercent(100)).toBe('100.0%');
-    expect(formatPercent(140)).toBe('100.0%');
+  it('percent: one decimal under 10, whole above, clamped', () => {
+    expect(formatPercent(0)).toBe('0.0%');
+    expect(formatPercent(9.6)).toBe('9.6%');
+    expect(formatPercent(9.96)).toBe('10%');
+    expect(formatPercent(10)).toBe('10%');
+    expect(formatPercent(12.1)).toBe('12%');
+    expect(formatPercent(46.04)).toBe('46%');
+    expect(formatPercent(100)).toBe('100%');
+    expect(formatPercent(140)).toBe('100%');
     expect(formatPercent(-2)).toBe('0.0%');
   });
 });
