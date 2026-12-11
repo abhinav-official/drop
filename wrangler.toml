@@ -9,3 +9,8 @@ bucket_name = "drop-files"
 [[kv_namespaces]]
 binding = "CODES"
 id = "e509941229f84f3b960f26d5e5c6cca6"
+[vars]
+VITE_SIGNAL_URL = "wss://signal.drop.zcurv.com"
+
+[env.preview.vars]
+VITE_SIGNAL_URL = "wss://signal-preview.drop.zcurv.com"
