@@ -2,6 +2,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckIcon, FileIcon } from './BrandMark';
 import { TransferDetail } from './TransferDetail';
+import { initFileProgress, completeFileProgress } from '../../../lib/file-progress';
 import { formatDuration, formatSize, formatSpeed } from '../../../lib/format';
 import type { DirectReceiveState } from '../../../hooks/useDirectReceive';
 
@@ -72,7 +73,7 @@ export function DirectReceivePanel({
             <FileIcon />
           </div>
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
-            A file is coming directly to you
+            A direct transfer is coming to you
           </Text>
           <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
             Room {state.code}. Nothing is stored on a server, so the sender
@@ -87,8 +88,8 @@ export function DirectReceivePanel({
               . Receiving resumes where it stopped.
             </Text>
           ) : null}
-          <Button label="Receive file" variant="primary" width="100%" style={primaryStyle} onClick={onStart}>
-            Receive file
+          <Button label="Receive" variant="primary" width="100%" style={primaryStyle} onClick={onStart}>
+            Receive
           </Button>
           <Button label="Not now" variant="secondary" style={secondaryStyle} onClick={onDismiss}>
             Not now
@@ -100,13 +101,15 @@ export function DirectReceivePanel({
             {state.phase === 'waiting'
               ? 'Waiting for the sender…'
               : state.phase === 'connecting'
-                ? 'Sender is here. Connecting directly. The transfer waits for the connection; no server carries the file.'
+                ? 'Sender is here. Connecting directly. The transfer waits for the connection; no server carries the files.'
                 : 'Receiving directly'}
           </Text>
-          {state.fileName ? (
-            <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, wordBreak: 'break-word' }}>
-              {state.fileName}
-              {state.fileSize !== null ? ` · ${formatSize(state.fileSize)}` : ''}
+          {state.files.length > 0 ? (
+            <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
+              {state.files.length === 1
+                ? state.files[0].name
+                : `${state.files.length} files`}{' '}
+              · {formatSize(state.files.reduce((sum, f) => sum + f.size, 0))}
             </Text>
           ) : null}
           <TransferDetail
@@ -114,6 +117,8 @@ export function DirectReceivePanel({
             stats={state.stats}
             resume={state.resume}
             notice={state.notice}
+            phase={state.phase === 'transferring' ? 'flowing' : 'searching'}
+            files={state.files}
           />
           <Button label="Cancel receive" variant="secondary" style={secondaryStyle} onClick={onCancel}>
             Cancel
@@ -137,18 +142,33 @@ export function DirectReceivePanel({
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
             Received
           </Text>
-          {state.files.map((file) => (
-            <Text
-              key={file.entry.id}
-              as="p"
-              style={{ fontSize: 13, color: '#6F6F6F', margin: 0, wordBreak: 'break-word' }}
-            >
-              {file.entry.name} · {formatSize(file.entry.size)}
-              {file.resumedBytes > 0
-                ? ` · ${formatSize(file.resumedBytes)} resumed`
-                : ''}
-            </Text>
-          ))}
+          <TransferDetail
+            direction="download"
+            stats={state.stats}
+            resume={null}
+            notice={null}
+            phase="done"
+            files={completeFileProgress(
+              initFileProgress(
+                state.files.map((file) => ({
+                  id: file.entry.id,
+                  name: file.entry.name,
+                  size: file.entry.size,
+                })),
+              ),
+            )}
+          />
+          {state.files
+            .filter((file) => file.resumedBytes > 0)
+            .map((file) => (
+              <Text
+                key={`resumed-${file.entry.id}`}
+                as="p"
+                style={{ fontSize: 12, color: '#6F6F6F', margin: 0 }}
+              >
+                {file.entry.name}: {formatSize(file.resumedBytes)} resumed
+              </Text>
+            ))}
           <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
             Direct connection
             {state.stats
@@ -160,12 +180,8 @@ export function DirectReceivePanel({
               {state.notice}
             </Text>
           ) : null}
-          {state.sinkKind === 'file-system-access' ? (
-            <Text as="p" style={{ fontSize: 13, color: '#141414', margin: 0 }}>
-              Saved where you picked.
-            </Text>
-          ) : (
-            state.files.map((file) => (
+          {state.files.map((file) =>
+            file.blob ? (
               <Button
                 key={`save-${file.entry.id}`}
                 label={`Save ${file.entry.name}`}
@@ -174,9 +190,19 @@ export function DirectReceivePanel({
                 style={primaryStyle}
                 onClick={() => saveFile(file.blob, file.entry.name)}
               >
-                Save file
+                {state.files.length === 1
+                  ? 'Save file'
+                  : `Save ${file.entry.name}`}
               </Button>
-            ))
+            ) : (
+              <Text
+                key={`saved-${file.entry.id}`}
+                as="p"
+                style={{ fontSize: 13, color: '#141414', margin: 0, wordBreak: 'break-word' }}
+              >
+                {file.entry.name}: saved where you picked.
+              </Text>
+            ),
           )}
           <Button label="Done" variant="secondary" style={secondaryStyle} onClick={onDismiss}>
             Done

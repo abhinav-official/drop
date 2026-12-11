@@ -9,6 +9,7 @@ import {
 } from '../p2p/app-session';
 import type { ResumeInfo } from '../p2p/transfer/sender';
 import type { TransferStats } from '../p2p/transfer/stats';
+import type { FileProgress } from '../lib/file-progress';
 
 export type DirectSendState =
   | { kind: 'idle' }
@@ -20,6 +21,7 @@ export type DirectSendState =
       stats: TransferStats | null;
       resume: ResumeInfo | null;
       notice: string | null;
+      files: FileProgress[];
     }
   | {
       kind: 'done';
@@ -27,6 +29,7 @@ export type DirectSendState =
       link: string;
       stats: TransferStats | null;
       notice: string | null;
+      files: FileProgress[];
     }
   | { kind: 'error'; message: string; code?: string; link?: string };
 
@@ -35,12 +38,13 @@ export function useDirectSend() {
   const handleRef = useRef<DirectHandle | null>(null);
   const runRef = useRef(0);
 
-  const start = useCallback(async (file: File) => {
+  const start = useCallback(async (picked: File[]) => {
     const run = ++runRef.current;
     const alive = () => runRef.current === run;
     let code = '';
     let link = '';
     let notice: string | null = null;
+    let files: FileProgress[] = [];
     const patch = (next: Partial<Extract<DirectSendState, { kind: 'active' }>>) => {
       if (!alive()) return;
       setState((prev) =>
@@ -49,7 +53,7 @@ export function useDirectSend() {
     };
     try {
       const started = await startDirectSend(
-        file,
+        picked,
         {
           onPhase: (phase) => patch({ phase }),
           onWaiting: () => {
@@ -57,6 +61,10 @@ export function useDirectSend() {
             patch({ notice });
           },
           onStats: (stats) => patch({ stats }),
+          onFiles: (next) => {
+            files = next;
+            patch({ files: next });
+          },
           onResume: (resume) => patch({ resume }),
           onRestart: () => {
             notice =
@@ -78,6 +86,7 @@ export function useDirectSend() {
           stats: null,
           resume: null,
           notice,
+          files,
         });
       }
       const result = await started.done;
@@ -88,6 +97,7 @@ export function useDirectSend() {
           link,
           stats: result.stats,
           notice,
+          files,
         });
       }
     } catch (error) {

@@ -8,7 +8,7 @@ import { formatDuration, formatSize, formatSpeed } from '../../../lib/format';
 import type { DirectSendState } from '../../../hooks/useDirectSend';
 
 interface DirectSendModalProps {
-  file: File;
+  files: File[];
   state: Exclude<DirectSendState, { kind: 'idle' }>;
   onCancel: () => void;
   onDone: () => void;
@@ -31,7 +31,10 @@ const secondaryStyle: React.CSSProperties = {
   flex: 1,
 };
 
-export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendModalProps) {
+export function DirectSendModal({ files, state, onCancel, onDone }: DirectSendModalProps) {
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+  const setLabel =
+    files.length === 1 ? files[0].name : `${files.length} files`;
   const [linkCopied, setLinkCopied] = useState(false);
   const isDone = state.kind === 'done';
   const isError = state.kind === 'error';
@@ -50,7 +53,7 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
       try {
         await navigator.share({
           title: 'drop',
-          text: `I am sending you ${file.name} directly with drop. Open the link while I keep this tab open.`,
+          text: `I am sending you ${setLabel} directly with drop. Open the link while I keep this tab open.`,
           url: link,
         });
       } catch {
@@ -139,10 +142,10 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
                 whiteSpace: 'nowrap',
               }}
             >
-              {file.name}
+              {setLabel}
             </Text>
             <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>
-              {formatSize(file.size)} · direct, nothing stored
+              {formatSize(totalBytes)} · direct, nothing stored
             </Text>
           </div>
         </div>
@@ -176,6 +179,14 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
                 {state.notice}
               </Text>
             ) : null}
+            <TransferDetail
+              direction="upload"
+              stats={state.stats}
+              resume={null}
+              notice={null}
+              phase="done"
+              files={state.files}
+            />
             <Button label="Done" variant="primary" width="100%" style={primaryStyle} onClick={onDone}>
               Done
             </Button>
@@ -202,12 +213,12 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
             {state.phase === 'waiting' ? (
               <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
                 Waiting for the receiver. Send them the full link and keep
-                this tab open. Anyone with the full link can receive the file.
+                this tab open. Anyone with the full link can receive the files.
               </Text>
             ) : state.phase === 'connecting' ? (
               <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
                 Receiver is here. Connecting directly. The transfer waits
-                for the connection; no server carries the file.
+                for the connection; no server carries the files.
               </Text>
             ) : null}
             {state.notice && state.phase === 'connecting' ? (
@@ -240,14 +251,14 @@ export function DirectSendModal({ file, state, onCancel, onDone }: DirectSendMod
                 {link}
               </Text>
             ) : null}
-            {state.phase === 'transferring' || state.stats ? (
-              <TransferDetail
-                direction="upload"
-                stats={state.stats}
-                resume={state.resume}
-                notice={state.notice}
-              />
-            ) : null}
+            <TransferDetail
+              direction="upload"
+              stats={state.stats}
+              resume={state.resume}
+              notice={state.phase === 'connecting' ? null : state.notice}
+              phase={state.phase === 'transferring' ? 'flowing' : 'searching'}
+              files={state.files}
+            />
             <Button
               label="Cancel direct send"
               variant="secondary"

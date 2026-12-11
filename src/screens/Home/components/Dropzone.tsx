@@ -2,14 +2,21 @@ import { useState, useRef } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import { UploadIcon, FileIcon } from './BrandMark';
 import { formatSize } from '../../../lib/format';
+import { totalSize } from '../../../lib/file-progress';
 
 interface DropzoneProps {
-  file: File | null;
-  onFile: (f: File | null) => void;
-  onRemove: () => void;
+  files: File[];
+  onFiles: (files: File[]) => void;
+  onRemove: (index: number) => void;
+  onClear: () => void;
 }
 
-export function Dropzone({ file, onFile, onRemove }: DropzoneProps) {
+/**
+ * Pick many files in one go: browse with multiple, or drag the set
+ * in. The picked list stands with a remove per file and the total;
+ * the mode switch below decides the road for the whole set.
+ */
+export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
   const [dragOver, setDragOver] = useState(false);
   const [hover, setHover] = useState(false);
   const counter = useRef(0);
@@ -20,8 +27,7 @@ export function Dropzone({ file, onFile, onRemove }: DropzoneProps) {
     counter.current = 0;
     setDragOver(false);
     setHover(false);
-    const f = e.dataTransfer.files?.[0] ?? null;
-    onFile(f);
+    onFiles([...(e.dataTransfer.files ?? [])]);
   };
 
   const style: React.CSSProperties = {
@@ -52,25 +58,61 @@ export function Dropzone({ file, onFile, onRemove }: DropzoneProps) {
       <input
         ref={inputRef}
         type="file"
+        multiple
         style={{ display: 'none' }}
-        onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+        onChange={(e) => {
+          onFiles([...(e.target.files ?? [])]);
+          e.target.value = '';
+        }}
       />
-      {file ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', border: '1px solid #E6E4DF', borderRadius: 10, background: '#FFFFFF' }}>
-          <FileIcon />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: 1 }}>
-            <Text as="span" style={{ fontSize: 15, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</Text>
-            <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>{formatSize(file.size)}</Text>
+      {files.length > 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileIcon />
+            <Text as="span" style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>
+              {files.length === 1 ? '1 file' : `${files.length} files`} · {formatSize(totalSize(files))}
+            </Text>
+            <button
+              type="button"
+              style={{ background: 'transparent', border: 'none', fontSize: 13, cursor: 'pointer', color: '#6F6F6F', padding: 4 }}
+              onClick={(e) => { e.stopPropagation(); onClear(); }}
+              aria-label="Remove all files"
+            >
+              Clear
+            </button>
           </div>
-          <button type="button" style={{ background: 'transparent', border: 'none', fontSize: 20, lineHeight: 1, cursor: 'pointer', color: '#6F6F6F', padding: 4 }} onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label="Remove file">×</button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 132, overflowY: 'auto' }}>
+            {files.map((file, index) => (
+              <div
+                key={`${file.name}-${file.size}-${index}`}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF' }}
+              >
+                <Text as="span" style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {file.name}
+                </Text>
+                <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>{formatSize(file.size)}</Text>
+                <button
+                  type="button"
+                  style={{ background: 'transparent', border: 'none', fontSize: 16, lineHeight: 1, cursor: 'pointer', color: '#6F6F6F', padding: 2 }}
+                  onClick={(e) => { e.stopPropagation(); onRemove(index); }}
+                  aria-label={`Remove ${file.name}`}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>
+            Click to pick a different set
+          </Text>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 56, height: 56, borderRadius: 28, background: dragOver ? 'rgba(224,62,0,0.22)' : 'rgba(224,62,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <UploadIcon />
           </div>
-          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop it here' : 'Drag your file here'}</Text>
-          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>or click to browse. Code up to 100 MB, Direct any size</Text>
+          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop them here' : 'Drag your files here'}</Text>
+          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center' }}>or click to browse, many at once. Code one file up to 100 MB, Direct the whole set, any size</Text>
         </div>
       )}
     </div>

@@ -69,6 +69,14 @@ export interface ReceiveOptions {
   /** Fires as each file completes, before the session done frame. */
   onFile?: (file: ReceivedFile) => void;
   /**
+   * Fires once the manifest stands accepted, with every file in the
+   * set and the bytes already held per file. The interface lists
+   * the whole set from this moment, waiting rows included.
+   */
+  onManifest?: (
+    files: Array<{ id: number; name: string; size: number; heldBytes: number }>,
+  ) => void;
+  /**
    * Secure session (S3): mutual proof before the manifest is
    * accepted, every frame AES-GCM sealed, per-file SHA-256 checked
    * at done. Without it, S2 clear frames stand.
@@ -351,6 +359,14 @@ export function receiveFiles(
         }, 1000);
         (ackTimer as unknown as { unref?: () => void }).unref?.();
       }
+      options.onManifest?.(
+        [...files.values()].map((state) => ({
+          id: state.entry.id,
+          name: state.entry.name,
+          size: state.entry.size,
+          heldBytes: state.received,
+        })),
+      );
       for (const state of files.values()) {
         if (state.entry.chunks === 0) {
           await completeFile(state);

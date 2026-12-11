@@ -1,11 +1,14 @@
 /**
- * S6 interface proof. Builds the real app, serves the build, and
+ * Interface proof. Builds the real app, serves the build, and
  * drives two headless Chrome pages through the real interface:
- * sender picks a generated file above the 25 MiB smart-default
- * line (Direct stands preselected), reads the full link from the
- * modal; receiver opens the link, clicks Receive, and the file
- * moves with live progress/speed/ETA/duration detail on both
- * sides. Received bytes must hash-match the source.
+ * sender picks three generated files in one go, total above the
+ * 25 MiB smart-default line (Direct stands preselected, Code
+ * stands disabled with its plain reason), reads the full link
+ * from the modal; receiver opens the link, clicks Receive, and
+ * the set moves with the block-grid visual, per-file list, and
+ * live progress/speed/ETA/duration detail on both sides. Every
+ * received file must hash-match its source. The receiver stands
+ * under prefers-reduced-motion: static grid, no flow, asserted.
  *
  * Path: browser to browser only (D-007, no relay). Direct UDP
  * stands blocked on Muse's VM, so the proof points ICE at the
@@ -21,7 +24,7 @@
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -34,7 +37,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const SIGNAL_BASE = (process.env.SIGNAL_BASE ?? 'ws://127.0.0.1:8787').replace(/\/$/, '');
 const SIZE_MIB = Number(process.env.E2E_SIZE_MIB ?? 32);
-const SIZE = SIZE_MIB * 1024 * 1024;
+// Three files in one go, total above the smart-default line.
+const FILE_MIBS = [Math.ceil(SIZE_MIB * 0.5), Math.ceil(SIZE_MIB * 0.3), 0];
+FILE_MIBS[2] = SIZE_MIB - FILE_MIBS[0] - FILE_MIBS[1];
 const DIRECT = process.env.E2E_DIRECT === '1';
 const SHOTS = join(HERE, 'shots');
 mkdirSync(SHOTS, { recursive: true });
@@ -185,12 +190,15 @@ execFileSync('npm', ['run', 'build'], {
 const { server, origin } = await serveDist();
 console.log(`app served at ${origin}`);
 
-const fileName = `interface-${SIZE_MIB}mib.bin`;
-const sourcePath = join(tmpdir(), `drop-s6-${randomBytes(4).toString('hex')}-${fileName}`);
-const sourceBytes = seededBytes(SIZE, 0x5eed0006);
-writeFileSync(sourcePath, sourceBytes);
-const sourceSha = createHash('sha256').update(sourceBytes).digest('hex');
-console.log(`source ${fileName}: ${SIZE} bytes sha256 ${sourceSha}`);
+const sources = FILE_MIBS.map((mib, i) => {
+  const name = `interface-${i + 1}-${mib}mib.bin`;
+  const path = join(tmpdir(), `drop-s6-${randomBytes(4).toString('hex')}-${name}`);
+  const bytes = seededBytes(mib * 1024 * 1024, 0x5eed0006 + i);
+  writeFileSync(path, bytes);
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  console.log(`source ${name}: ${bytes.length} bytes sha256 ${sha256}`);
+  return { name, path, size: bytes.length, sha256 };
+});
 
 const chromePath = findChrome();
 if (!chromePath) {
@@ -237,6 +245,9 @@ try {
       }
     });
   }
+  await receiverPage.emulateMediaFeatures([
+    { name: 'prefers-reduced-motion', value: 'reduce' },
+  ]);
   const cdp = await receiverPage.createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', {
     behavior: 'allow',
@@ -255,8 +266,16 @@ try {
 
   const input = await senderPage.$('input[type="file"]');
   check('sender file input stands', Boolean(input));
-  await input.uploadFile(sourcePath);
-  await waitForText(senderPage, fileName, 10_000, 'sender');
+  const multiple = await senderPage.evaluate(
+    () => document.querySelector('input[type="file"]')?.hasAttribute('multiple'),
+  );
+  check('file input picks many at once', Boolean(multiple));
+  await input.uploadFile(...sources.map((source) => source.path));
+  await waitForText(senderPage, '3 files', 10_000, 'sender');
+  const pickedText = await pageText(senderPage);
+  for (const source of sources) {
+    check(`picked list names ${source.name}`, pickedText.includes(source.name));
+  }
 
   const directSelected = await senderPage.evaluate(() => {
     const el = document.querySelector('[data-mode="direct"]');
@@ -268,6 +287,11 @@ try {
   );
   const modeText = await pageText(senderPage);
   check('mode trades stand in plain words', modeText.includes('nothing stored'));
+  check(
+    'Code stands disabled with the set reason in plain words',
+    modeText.includes('Code carries one file') &&
+      modeText.includes('set of 3 files'),
+  );
 
   await senderPage.evaluate(() => {
     const buttons = [...document.querySelectorAll('button')];
@@ -290,18 +314,20 @@ try {
     origin,
   ).replace('#', `${DIRECT ? '?sink=opfs' : `?turn=127.0.0.1:${turn.port}&sink=opfs`}#`);
   await receiverPage.goto(receiverUrl, { waitUntil: 'networkidle0' });
-  await waitForText(receiverPage, 'A file is coming directly to you', 30_000, 'receiver');
+  await waitForText(receiverPage, 'A direct transfer is coming to you', 30_000, 'receiver');
   check('receiver link landing stands', true);
   await receiverPage.evaluate(() => {
     const buttons = [...document.querySelectorAll('button')];
-    const target = buttons.find((b) => b.textContent.trim() === 'Receive file');
-    if (!target) throw new Error('Receive file button not found');
+    const target = buttons.find((b) => b.textContent.trim() === 'Receive');
+    if (!target) throw new Error('Receive button not found');
     target.click();
   });
 
   // Mid-transfer: collect detail text both sides, screenshot once each.
   const seen = { sender: '', receiver: '' };
   const shot = { sender: false, receiver: false };
+  const visual = { sender: null, receiver: null };
+  const listSeen = { sender: false, receiver: false };
   const deadline = Date.now() + 240_000;
   let senderDone = false;
   let receiverDone = false;
@@ -311,7 +337,27 @@ try {
       if (text.includes('Speed now')) seen[label] += `\n${text}`;
       const match = text.match(/(\d+\.\d)%/);
       const percent = match ? Number(match[1]) : null;
-      if (!shot[label] && percent !== null && percent > 3 && percent < 97) {
+      if (!shot[label] && percent !== null && percent > 20 && percent < 90) {
+        visual[label] = await page.evaluate(() => {
+          const canvas = document.querySelector('[data-testid="transfer-visual"]');
+          if (!canvas) return null;
+          const ctx = canvas.getContext('2d');
+          const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let painted = 0;
+          for (let i = 3; i < pixels.length; i += 16) {
+            if (pixels[i] > 0) painted += 1;
+          }
+          const rows = [...document.querySelectorAll('[data-file-state]')].map(
+            (row) => row.getAttribute('data-file-state'),
+          );
+          return {
+            phase: canvas.getAttribute('data-phase'),
+            motion: canvas.getAttribute('data-motion'),
+            painted,
+            rows,
+          };
+        });
+        listSeen[label] = sources.every((source) => text.includes(source.name));
         await page.screenshot({ path: join(SHOTS, `${label}-mid.png`) });
         shot[label] = true;
         console.log(`[${label}] mid-transfer screenshot at ${percent}%`);
@@ -325,6 +371,31 @@ try {
   check('receiver reached done state', receiverDone);
   check('mid-transfer screenshot sender', shot.sender);
   check('mid-transfer screenshot receiver', shot.receiver);
+  for (const label of ['sender', 'receiver']) {
+    check(
+      `${label} transfer visual stands flowing mid-transfer`,
+      visual[label]?.phase === 'flowing',
+      JSON.stringify(visual[label]),
+    );
+    check(
+      `${label} transfer visual paints blocks`,
+      (visual[label]?.painted ?? 0) > 200,
+      `${visual[label]?.painted} sampled pixels`,
+    );
+    check(
+      `${label} per-file list stands mid-transfer, 3 rows`,
+      listSeen[label] && visual[label]?.rows.length === 3,
+      (visual[label]?.rows ?? []).join(','),
+    );
+  }
+  check(
+    'receiver visual stands reduced-motion static',
+    visual.receiver?.motion === 'reduced',
+  );
+  check(
+    'sender visual stands full motion',
+    visual.sender?.motion === 'full',
+  );
 
   for (const label of ['sender', 'receiver']) {
     const text = seen[label];
@@ -353,38 +424,43 @@ try {
     'receiver done names the direct connection',
     receiverDoneText.includes('Direct connection'),
   );
-  check('receiver done names the file', receiverDoneText.includes(fileName));
-  check('receiver done names the size', receiverDoneText.includes(`${SIZE_MIB}.0 MB`));
-
-  // Save through the OPFS blob and hash what landed.
-  await receiverPage.evaluate(() => {
-    const buttons = [...document.querySelectorAll('button')];
-    const target = buttons.find((b) => b.textContent.trim() === 'Save file');
-    if (!target) throw new Error('Save file button not found');
-    target.click();
-  });
-  let downloaded = null;
-  const dlDeadline = Date.now() + 15_000;
-  while (Date.now() < dlDeadline && !downloaded) {
-    const names = readdirSync(downloadDir).filter((n) => !n.endsWith('.crdownload'));
-    if (names.length > 0) {
-      const candidate = join(downloadDir, names[0]);
-      const info = await stat(candidate);
-      if (info.size === SIZE) downloaded = candidate;
-    }
-    if (!downloaded) await sleep(300);
+  for (const source of sources) {
+    check(`receiver done names ${source.name}`, receiverDoneText.includes(source.name));
   }
-  if (downloaded) {
-    check('received file saved to disk', true, downloaded);
-    const gotSha = createHash('sha256')
-      .update(readFileSync(downloaded))
-      .digest('hex');
-    check('received SHA-256 matches source', gotSha === sourceSha, gotSha);
-  } else {
-    // Headless download landing stands unreliable across browser
-    // contexts; the OPFS sink holds the received bytes, so hash
-    // those in the page. The Save click above still ran.
-    console.log('download did not land headless; hashing OPFS sink bytes');
+  check('receiver done names the total size', receiverDoneText.includes(`${SIZE_MIB}.0 MB`));
+  const doneRows = await receiverPage.evaluate(() =>
+    [...document.querySelectorAll('[data-file-state]')].map((row) =>
+      row.getAttribute('data-file-state'),
+    ),
+  );
+  check(
+    'receiver per-file rows all stand done',
+    doneRows.length === 3 && doneRows.every((state) => state === 'done'),
+    doneRows.join(','),
+  );
+  const senderDoneRows = await senderPage.evaluate(() =>
+    [...document.querySelectorAll('[data-file-state]')].map((row) =>
+      row.getAttribute('data-file-state'),
+    ),
+  );
+  check(
+    'sender per-file rows all stand done',
+    senderDoneRows.length === 3 &&
+      senderDoneRows.every((state) => state === 'done'),
+    senderDoneRows.join(','),
+  );
+
+  // Hash every received file from the OPFS sink bytes. The Save
+  // buttons stand per file; headless download landing stands
+  // unreliable across browser contexts, so the sink bytes carry
+  // the proof, as before.
+  const saveButtons = await receiverPage.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .map((b) => b.textContent.trim())
+      .filter((text) => text.startsWith('Save ')),
+  );
+  check('one Save button per file stands', saveButtons.length === 3, saveButtons.join(' | '));
+  for (const source of sources) {
     const opfs = await receiverPage.evaluate(async (name) => {
       const root = await navigator.storage.getDirectory();
       const dir = await root.getDirectoryHandle('drop-p2p');
@@ -405,12 +481,12 @@ try {
         }
       }
       return null;
-    }, fileName);
-    check('OPFS sink holds the received file', Boolean(opfs), opfs?.name ?? 'none');
-    check('received size matches source', opfs?.size === SIZE, `${opfs?.size}`);
+    }, source.name);
+    check(`OPFS sink holds ${source.name}`, Boolean(opfs), opfs?.name ?? 'none');
+    check(`${source.name} size matches`, opfs?.size === source.size, `${opfs?.size}`);
     check(
-      'received SHA-256 matches source',
-      opfs?.sha256 === sourceSha,
+      `${source.name} SHA-256 matches source`,
+      opfs?.sha256 === source.sha256,
       opfs?.sha256 ?? 'none',
     );
   }

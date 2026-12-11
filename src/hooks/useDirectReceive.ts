@@ -13,6 +13,7 @@ import type { ResumeInfo } from '../p2p/transfer/sender';
 import type { ReceivedFile } from '../p2p/transfer/receiver';
 import type { SinkKind } from '../p2p/transfer/sink';
 import type { TransferStats } from '../p2p/transfer/stats';
+import type { FileProgress } from '../lib/file-progress';
 
 export type DirectReceiveState =
   | { kind: 'none' }
@@ -29,8 +30,7 @@ export type DirectReceiveState =
       stats: TransferStats | null;
       resume: ResumeInfo | null;
       notice: string | null;
-      fileName: string | null;
-      fileSize: number | null;
+      files: FileProgress[];
     }
   | {
       kind: 'done';
@@ -110,8 +110,7 @@ export function useDirectReceive() {
       stats: null,
       resume: null,
       notice: null,
-      fileName: null,
-      fileSize: null,
+      files: [],
     });
     try {
       const started = await startDirectReceive(
@@ -130,7 +129,7 @@ export function useDirectReceive() {
               'The partial file failed its check, so it restarted clean.';
             patch({ notice });
           },
-          onFile: (fileName, fileSize) => patch({ fileName, fileSize }),
+          onFiles: (files) => patch({ files }),
         },
         urlLevers(),
       );

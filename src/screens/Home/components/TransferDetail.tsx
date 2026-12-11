@@ -6,14 +6,21 @@ import {
   formatSize,
   formatSpeed,
 } from '../../../lib/format';
+import type { FileProgress } from '../../../lib/file-progress';
 import type { ResumeInfo } from '../../../p2p/transfer/sender';
 import type { TransferStats } from '../../../p2p/transfer/stats';
+import { FileProgressList } from './FileProgressList';
+import { TransferVisual, type TransferVisualPhase } from './TransferVisual';
 
 interface TransferDetailProps {
   direction: 'upload' | 'download';
   stats: TransferStats | null;
   resume: ResumeInfo | null;
   notice: string | null;
+  /** searching while waiting/connecting, flowing, done. */
+  phase?: TransferVisualPhase;
+  /** Per-file rows for the set. Empty until the set stands known. */
+  files?: FileProgress[];
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -35,45 +42,44 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Live transfer detail, both sides: progress bar, percent, bytes,
- * current and average speed, ETA, elapsed duration. Browser to
- * browser only (D-007), so no path row stands: one road exists.
+ * Live transfer detail, both sides: the block-grid visual with
+ * packets streaming at current speed, percent, bytes, current and
+ * average speed, ETA, elapsed duration, and one row per file.
+ * Browser to browser only (D-007), so no path row stands.
  */
 export function TransferDetail({
   direction,
   stats,
   resume,
   notice,
+  phase = 'flowing',
+  files = [],
 }: TransferDetailProps) {
-  const percent = stats?.percent ?? 0;
+  const percent = phase === 'done' ? 100 : (stats?.percent ?? 0);
   return (
     <div
       data-testid="transfer-detail"
       style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}
     >
       <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div
-          style={{
-            flex: 1,
-            height: 6,
-            borderRadius: 3,
-            background: '#F0F0F0',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              height: '100%',
-              background: '#E03E00',
-              borderRadius: 3,
-              transition: 'width 0.15s',
-              width: `${percent}%`,
-            }}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <TransferVisual
+            direction={direction}
+            percent={percent}
+            speedBps={stats?.currentSpeedBps ?? 0}
+            phase={phase}
           />
         </div>
         <Text
           as="span"
-          style={{ fontSize: 13, color: '#6F6F6F', minWidth: 48, textAlign: 'right' }}
+          style={{
+            fontSize: 22,
+            fontWeight: 700,
+            color: '#141414',
+            minWidth: 76,
+            textAlign: 'right',
+            fontVariantNumeric: 'tabular-nums',
+          }}
         >
           {formatPercent(percent)}
         </Text>
@@ -99,6 +105,7 @@ export function TransferDetail({
           value={`${formatSize(resume.haveBytes)} already held`}
         />
       ) : null}
+      <FileProgressList files={files} />
       {notice ? (
         <Text
           as="p"

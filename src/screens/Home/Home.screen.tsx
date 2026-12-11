@@ -30,10 +30,12 @@ export function HomeScreen({ send, receive, counter, directSend, directReceive }
         <main className="drop-main" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'stretch' }}>
           <SendPanel
             file={send.file}
-            setFile={send.setFile}
+            files={send.files}
+            setFiles={send.setFiles}
             sendState={send.sendState}
             progress={send.progress}
-            onFile={send.onFile}
+            onFiles={send.onFiles}
+            onRemoveFile={send.removeFile}
             onSend={send.handleSend}
             onCancelUpload={send.cancelUpload}
             onReset={send.reset}

@@ -25,16 +25,30 @@ export interface ModeDecision {
   mode: SendMode;
   /** What the smart default alone would pick. */
   defaultMode: SendMode;
-  /** True where the Code road can hold the file. */
+  /** True where the Code road can hold the set. */
   canCode: boolean;
   /** Plain reason Code stands disabled, where it does. */
   codeDisabledReason: string | null;
   /** True where the user's pick overrode the default. */
   overridden: boolean;
+  /** Files in the picked set. */
+  fileCount: number;
+  /** Total bytes across the set; the size line reads this. */
+  totalBytes: number;
 }
 
-export function decideMode(size: number, choice?: SendMode | null): ModeDecision {
-  const canCode = size <= CODE_MAX_BYTES;
+/**
+ * Decide on the whole set: total size against the line, and file
+ * count against the Code road. Code carries one file; Direct
+ * carries the set. Many files never drop silently: Code stands
+ * disabled with the reason in plain words.
+ */
+export function decideMode(
+  size: number,
+  choice?: SendMode | null,
+  fileCount = 1,
+): ModeDecision {
+  const canCode = size <= CODE_MAX_BYTES && fileCount <= 1;
   const defaultMode: SendMode =
     !canCode || size > DIRECT_DEFAULT_MIN_BYTES ? 'direct' : 'code';
   const wanted = choice ?? defaultMode;
@@ -45,7 +59,20 @@ export function decideMode(size: number, choice?: SendMode | null): ModeDecision
     canCode,
     codeDisabledReason: canCode
       ? null
-      : 'Code holds up to 100 MB. This file goes direct.',
+      : fileCount > 1
+        ? `Code carries one file. Direct carries the set of ${fileCount} files.`
+        : 'Code holds up to 100 MB. This file goes direct.',
     overridden: choice != null && mode !== defaultMode,
+    fileCount,
+    totalBytes: size,
   };
+}
+
+/** Decide from the picked files themselves: total size, real count. */
+export function decideModeForFiles(
+  files: Array<{ size: number }>,
+  choice?: SendMode | null,
+): ModeDecision {
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  return decideMode(total, choice, files.length);
 }

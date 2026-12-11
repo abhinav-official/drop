@@ -31,6 +31,13 @@ import {
 } from './transfer/sink';
 import { chooseResumeStore } from './transfer/resume-store';
 import type { TransferStats } from './transfer/stats';
+import {
+  applyFileProgress,
+  completeFileProgress,
+  initFileProgress,
+  restartFileProgress,
+  type FileProgress,
+} from '../lib/file-progress';
 
 export type DirectPhase =
   | 'waiting'
@@ -55,8 +62,12 @@ export interface DirectCallbacks {
   onStats?: (stats: TransferStats) => void;
   onResume?: (info: ResumeInfo) => void;
   onRestart?: (fileNames: string[]) => void;
-  /** Receiver: file name and size once the manifest stands. */
-  onFile?: (name: string, size: number) => void;
+  /**
+   * Per-file rows for the whole set, waiting, moving, done.
+   * Throttled to about five a second plus state changes; chunk
+   * progress never drives a render per chunk.
+   */
+  onFiles?: (files: FileProgress[]) => void;
 }
 
 export interface DirectOptions {
@@ -105,6 +116,52 @@ export function iceLeverFromUrl(): Pick<
 export const WAITING_WORDS =
   'Still trying to connect directly. Check both sides are online ' +
   'and keep both tabs open. The same network helps.';
+
+/** Holds the file list and flushes it to the interface throttled. */
+class FileListFeed {
+  private files: FileProgress[] = [];
+  private lastFlush = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private readonly emit: ((files: FileProgress[]) => void) | undefined) {}
+
+  set(files: FileProgress[]): void {
+    this.files = files;
+    this.flush(true);
+  }
+
+  update(next: FileProgress[], force = false): void {
+    if (next === this.files) return;
+    const stateChanged = next.some(
+      (file, i) => file.state !== this.files[i]?.state,
+    );
+    this.files = next;
+    this.flush(force || stateChanged);
+  }
+
+  get current(): FileProgress[] {
+    return this.files;
+  }
+
+  private flush(force: boolean): void {
+    if (!this.emit) return;
+    const now = Date.now();
+    if (force || now - this.lastFlush >= 200) {
+      this.lastFlush = now;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      this.emit(this.files);
+      return;
+    }
+    if (!this.timer) {
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.lastFlush = Date.now();
+        this.emit?.(this.files);
+      }, 200 - (now - this.lastFlush));
+    }
+  }
+}
 
 const CONNECT_TIMEOUT_MS = 120_000;
 const WAITING_GRACE_MS = 15_000;
@@ -262,7 +319,7 @@ export interface DirectSendStart {
 
 /** Start a direct send. The room stands open before this returns. */
 export async function startDirectSend(
-  file: File,
+  picked: File[],
   callbacks: DirectCallbacks,
   options: DirectOptions = {},
 ): Promise<DirectSendStart> {
@@ -272,6 +329,12 @@ export async function startDirectSend(
   let cancelled = false;
   let closeAll = () => undefined as void;
 
+  const feed = new FileListFeed(callbacks.onFiles);
+  feed.set(
+    initFileProgress(
+      picked.map((file, id) => ({ id, name: file.name, size: file.size })),
+    ),
+  );
   const done = (async () => {
     callbacks.onPhase?.('waiting');
     const side = await connectSide('sender', code, options, () => undefined);
@@ -290,16 +353,30 @@ export async function startDirectSend(
     callbacks.onPhase?.('transferring');
     let finalStats: TransferStats | null = null;
     try {
-      await sendFiles(connected.channel, [blobSource(file)], {
+      await sendFiles(connected.channel, picked.map((file) => blobSource(file)), {
         secure: { secret, code },
         resume: true,
         onStats: (stats) => {
           finalStats = stats;
           callbacks.onStats?.(stats);
         },
+        onProgress: (progress) => {
+          // fileSent counts this session; bytes the receiver
+          // already held stand on top for the row.
+          feed.update(
+            applyFileProgress(feed.current, {
+              id: progress.fileId,
+              doneBytes: progress.fileSent + progress.fileHeldBytes,
+            }),
+          );
+        },
         onResume: callbacks.onResume,
-        onRestart: callbacks.onRestart,
+        onRestart: (names) => {
+          feed.update(restartFileProgress(feed.current, names), true);
+          callbacks.onRestart?.(names);
+        },
       });
+      feed.update(completeFileProgress(feed.current), true);
     } finally {
       connected.close();
       side.client.close();
@@ -335,7 +412,20 @@ function receiverSinkFactory(
 ): SinkFactory {
   if (route === 'memory') return memorySinkFactory();
   if (route === 'opfs') return opfsSinkFactory(code);
-  let picked: SinkFactory | null = null;
+  // One save pick per file where the browser allows it; the first
+  // pick rides the click's activation window. Where a pick stands
+  // refused or activation lapses, that file falls to OPFS, then
+  // memory. Mixed routes in one set stand fine: each file reports
+  // its own sink kind.
+  let fallback: SinkFactory | null = null;
+  const fallbackFactory = async (): Promise<SinkFactory> => {
+    if (!fallback) {
+      fallback = (await opfsAvailable())
+        ? opfsSinkFactory(code)
+        : memorySinkFactory();
+    }
+    return fallback;
+  };
   return {
     kind: 'custom',
     async open(entry, openOptions) {
@@ -352,24 +442,17 @@ function receiverSinkFactory(
           return memorySinkFactory().open(entry, openOptions);
         }
       }
-      if (!picked) {
-        if (fileSystemAccessAvailable()) {
-          try {
-            const handle = await pickSaveFile(entry);
-            picked = fileSystemAccessSinkFactory(
-              new Map([[`${entry.name}:${entry.size}`, handle]]),
-            );
-          } catch {
-            // Picker refused or activation lapsed: fall through.
-          }
-        }
-        if (!picked) {
-          picked = (await opfsAvailable())
-            ? opfsSinkFactory(code)
-            : memorySinkFactory();
+      if (fileSystemAccessAvailable()) {
+        try {
+          const handle = await pickSaveFile(entry);
+          return await fileSystemAccessSinkFactory(
+            new Map([[`${entry.name}:${entry.size}`, handle]]),
+          ).open(entry, openOptions);
+        } catch {
+          // Picker refused or activation lapsed: fall through.
         }
       }
-      return picked.open(entry, openOptions);
+      return (await fallbackFactory()).open(entry, openOptions);
     },
   };
 }
@@ -435,7 +518,7 @@ export async function startDirectReceive(
     };
     callbacks.onPhase?.('transferring');
     let finalStats: TransferStats | null = null;
-    let announced = false;
+    const feed = new FileListFeed(callbacks.onFiles);
     try {
       const files = await receiveFiles(connected.channel, {
         secure: { secret, code },
@@ -445,15 +528,43 @@ export async function startDirectReceive(
           finalStats = stats;
           callbacks.onStats?.(stats);
         },
+        onManifest: (manifest) => {
+          feed.set(
+            initFileProgress(
+              manifest.map((file) => ({
+                id: file.id,
+                name: file.name,
+                size: file.size,
+                doneBytes: file.heldBytes,
+              })),
+            ),
+          );
+        },
         onProgress: (progress) => {
-          if (!announced) {
-            announced = true;
-            callbacks.onFile?.(progress.fileName, progress.totalSize);
-          }
+          feed.update(
+            applyFileProgress(feed.current, {
+              id: progress.fileId,
+              doneBytes: progress.fileReceived,
+            }),
+          );
+        },
+        onFile: (file) => {
+          feed.update(
+            applyFileProgress(feed.current, {
+              id: file.entry.id,
+              doneBytes: file.entry.size,
+              complete: true,
+            }),
+            true,
+          );
         },
         onResume: callbacks.onResume,
-        onRestart: callbacks.onRestart,
+        onRestart: (names) => {
+          feed.update(restartFileProgress(feed.current, names), true);
+          callbacks.onRestart?.(names);
+        },
       });
+      feed.update(completeFileProgress(feed.current), true);
       callbacks.onPhase?.('done');
       return {
         stats: finalStats,

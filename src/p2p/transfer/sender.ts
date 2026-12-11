@@ -53,6 +53,8 @@ export interface SendProgress {
   fileName: string;
   /** Bytes handed to the channel for this file, this session. */
   fileSent: number;
+  /** Bytes of this file the receiver already held at resume. */
+  fileHeldBytes: number;
   fileSize: number;
   /** Bytes handed to the channel across the session. */
   totalSent: number;
@@ -450,6 +452,7 @@ export async function sendFiles(
           fileId: entry.id,
           fileName: entry.name,
           fileSent,
+          fileHeldBytes: have?.bytesHeld(entry.size, chunkBytes) ?? 0,
           fileSize: entry.size,
           totalSent,
           totalSize,
@@ -457,17 +460,18 @@ export async function sendFiles(
         });
       }
       if (hasher) hashes.set(entry.id, hasher.digestHex());
-      if (entry.chunks === 0) {
-        options.onProgress?.({
-          fileId: entry.id,
-          fileName: entry.name,
-          fileSent: 0,
-          fileSize: 0,
-          totalSent,
-          totalSize,
-          resumedBytes,
-        });
-      }
+      // Final word per file, held-whole and zero-byte included, so
+      // a per-file list settles every row.
+      options.onProgress?.({
+        fileId: entry.id,
+        fileName: entry.name,
+        fileSent,
+        fileHeldBytes: have?.bytesHeld(entry.size, chunkBytes) ?? 0,
+        fileSize: entry.size,
+        totalSent,
+        totalSize,
+        resumedBytes,
+      });
     };
 
     const sendDone = async (): Promise<void> => {

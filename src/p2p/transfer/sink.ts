@@ -109,7 +109,7 @@ export function memorySinkFactory(): SinkFactory {
   return {
     kind: 'memory',
     async open(entry, options) {
-      const ref = options.ref ?? `${entry.name}:${entry.size}`;
+      const ref = options.ref ?? `${entry.id}:${entry.name}:${entry.size}`;
       let sink = sinks.get(ref);
       if (!sink || !options.existing) {
         sink = new MemorySink(entry.mime);
@@ -247,7 +247,7 @@ export function opfsSinkFactory(code: string): SinkFactory {
     async open(entry, options) {
       const dir = await opfsDirectory();
       if (!dir) throw new Error('OPFS unavailable in this browser');
-      const ref = options.ref ?? `${code}-${sanitizeName(entry.name)}`;
+      const ref = options.ref ?? `${code}-${entry.id}-${sanitizeName(entry.name)}`;
       const handle = await dir.getFileHandle(ref, { create: true });
       const sink = new StreamSink('opfs', handle, () => dir.removeEntry(ref));
       await sink.prime(options.existing);

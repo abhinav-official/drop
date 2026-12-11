@@ -9,28 +9,30 @@ import type { SendState } from '../../../hooks/useSend';
 import { UploadModal } from './UploadModal';
 import { buildShareUrl } from '../../../lib/share';
 import { openAdLink } from '../../../lib/ads';
-import { decideMode, type SendMode } from '../../../lib/mode';
+import { decideModeForFiles, type SendMode } from '../../../lib/mode';
 import { ModeSwitch } from './ModeSwitch';
 import { DirectSendModal } from './DirectSendModal';
 import type { useDirectSend } from '../../../hooks/useDirectSend';
 
 interface SendPanelProps {
   file: File | null;
-  setFile: (f: File | null) => void;
+  files: File[];
+  setFiles: (files: File[]) => void;
   sendState: SendState;
   progress: number;
-  onFile: (f: File | null) => void;
+  onFiles: (files: File[]) => void;
+  onRemoveFile: (index: number) => void;
   onSend: () => void;
   onCancelUpload: () => void;
   onReset: () => void;
   direct: ReturnType<typeof useDirectSend>;
 }
 
-export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, onCancelUpload, onReset, direct }: SendPanelProps) {
+export function SendPanel({ file, files, setFiles, sendState, progress, onFiles, onRemoveFile, onSend, onCancelUpload, onReset, direct }: SendPanelProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [choice, setChoice] = useState<SendMode | null>(null);
-  const decision = file ? decideMode(file.size, choice) : null;
+  const decision = files.length > 0 ? decideModeForFiles(files, choice) : null;
   const directActive = direct.directSendState.kind !== 'idle';
   const primaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E03E00', color: '#FFFFFF', border: 'none' };
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
@@ -50,25 +52,29 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
             <Text as="h3" style={{ fontSize: 16, fontWeight: 600, margin: 0, paddingRight: 24 }}>What can I send?</Text>
             <div>
               <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Supported</Text>
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>All file types, no restrictions: documents (PDF, DOC, TXT), images (JPG, PNG, GIF), archives (ZIP, RAR), audio (MP3, WAV), video (MP4, MOV), code and scripts, and anything else. One file per drop. Code mode holds up to 100 MB; Direct mode holds any size, browser to browser, both of you online.</Text>
+              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>All file types, no restrictions: documents (PDF, DOC, TXT), images (JPG, PNG, GIF), archives (ZIP, RAR), audio (MP3, WAV), video (MP4, MOV), code and scripts, and anything else. Code mode carries one file up to 100 MB. Direct mode carries many files in one go, any size, browser to browser, both of you online.</Text>
             </div>
             <div>
               <Text as="p" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: '#141414' }}>Not supported</Text>
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>Folders (zip a folder into one archive first) and multiple files at once (zip them into a single file). Code mode cannot hold files over 100 MB; those go Direct.</Text>
+              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>Folders (zip a folder into one archive first). Code mode cannot hold many files or files over 100 MB; those go Direct.</Text>
             </div>
-            <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: '4px 0 0', lineHeight: 1.5, fontStyle: 'italic' }}>Need to send several files? Zip them into one archive first.</Text>
+            <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: '4px 0 0', lineHeight: 1.5, fontStyle: 'italic' }}>Sending a whole shoot? Pick every file at once and go Direct.</Text>
           </div>
         </Dialog>
       )}
       <Dropzone
-        file={file}
-        onFile={(f) => {
+        files={files}
+        onFiles={(picked) => {
           setChoice(null);
-          onFile(f);
+          onFiles(picked);
         }}
-        onRemove={() => {
+        onRemove={(index) => {
           setChoice(null);
-          setFile(null);
+          onRemoveFile(index);
+        }}
+        onClear={() => {
+          setChoice(null);
+          setFiles([]);
         }}
       />
       {file && decision && !directActive && sendState.kind === 'idle' && (
@@ -83,7 +89,7 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
           style={file && sendState.kind !== 'sending' && !directActive ? primaryStyle : disabledPrimaryStyle}
           onClick={() => {
             openAdLink('send');
-            if (file && decision?.mode === 'direct') void direct.startDirect(file);
+            if (files.length > 0 && decision?.mode === 'direct') void direct.startDirect(files);
             else onSend();
           }}
           isDisabled={!file || sendState.kind === 'sending' || directActive}
@@ -122,9 +128,9 @@ export function SendPanel({ file, setFile, sendState, progress, onFile, onSend, 
           linkCopied={linkCopied}
         />
       )}
-      {file && directActive && (
+      {files.length > 0 && directActive && (
         <DirectSendModal
-          file={file}
+          files={files}
           state={direct.directSendState as Exclude<typeof direct.directSendState, { kind: 'idle' }>}
           onCancel={direct.cancelDirect}
           onDone={() => {
