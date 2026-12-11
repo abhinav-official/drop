@@ -53,7 +53,45 @@ export interface ErrorFrame {
   message: string;
 }
 
-export type ControlFrame = ManifestFrame | DoneFrame | CompleteFrame | ErrorFrame;
+/**
+ * Receiver to sender, sealed, after proof and before the manifest
+ * (S5): chunk ranges already on disk, matched by name and size.
+ * The sender validates ranges against its own chunk counts and
+ * sends only missing indexes.
+ */
+export interface ResumeFrame {
+  type: 'resume';
+  files: Array<{ name: string; size: number; ranges: Array<[number, number]> }>;
+}
+
+/** Receiver to sender, sealed (S5): cumulative received bytes. */
+export interface AckFrame {
+  type: 'ack';
+  files: Array<{ id: number; bytes: number }>;
+}
+
+/**
+ * Receiver to sender, sealed (S5): these resumed files failed their
+ * SHA-256 at done, partials stand discarded, resend them whole.
+ */
+export interface RestartFrame {
+  type: 'restart';
+  ids: number[];
+}
+
+export type ControlFrame =
+  | ManifestFrame
+  | DoneFrame
+  | CompleteFrame
+  | ErrorFrame
+  | ResumeFrame
+  | AckFrame
+  | RestartFrame;
+
+/** Ack cadence: receiver acks every this many bytes received. */
+export const ACK_EVERY_BYTES = 4 * 1024 * 1024;
+/** Sender pauses while unacked payload stands over this. */
+export const ACK_WINDOW_BYTES = 32 * 1024 * 1024;
 
 export function chunkCount(size: number, chunkBytes = CHUNK_BYTES): number {
   if (!Number.isSafeInteger(size) || size < 0) {

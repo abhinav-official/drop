@@ -70,9 +70,9 @@ describe('secure loopback transfer', () => {
       sendFiles(senderSide, files, { secure: { secret: SECRET, code: CODE } }),
     ]);
     expect(received.map((f) => f.entry.name)).toEqual(['big.bin', 'empty.txt', 'small.bin']);
-    expect(new Uint8Array(await received[0].blob.arrayBuffer())).toEqual(big);
-    expect(received[1].blob.size).toBe(0);
-    expect(new Uint8Array(await received[2].blob.arrayBuffer())).toEqual(small);
+    expect(new Uint8Array(await received[0].blob!.arrayBuffer())).toEqual(big);
+    expect(received[1].blob!.size).toBe(0);
+    expect(new Uint8Array(await received[2].blob!.arrayBuffer())).toEqual(small);
   });
 
   it('keeps file names off the wire in clear', async () => {

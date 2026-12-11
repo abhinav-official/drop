@@ -38,14 +38,24 @@ export interface RelayLink {
  *   const relay = signalingRelayLink();
  *   const client = await connectSignaling(url, role, {
  *     ...link.handlers, ...relay.handlers,
+ *     // Presence must reach both adapters:
+ *     onPresence: (event) => {
+ *       link.handlers.onPresence(event);
+ *       relay.handlers.onPresence(event);
+ *     },
  *   });
  *   relay.attach(client);
+ *
+ * Peer-left closes the relay channel (S5): without it, a sender
+ * whose receiver vanished waits on credit forever and resume
+ * never gets its disconnect.
  */
 export function signalingRelayLink(): {
   link: RelayLink;
   handlers: {
     onBinary: (data: ArrayBuffer) => void;
     onRelayCredit: (consumed: number) => void;
+    onPresence: (event: string) => void;
     onClose: () => void;
   };
   attach: (client: {
@@ -99,6 +109,11 @@ export function signalingRelayLink(): {
       onRelayCredit(consumed) {
         if (creditHandlers.size === 0) queuedCredit.push(consumed);
         else for (const handler of creditHandlers) handler(consumed);
+      },
+      onPresence(event) {
+        if (event !== 'peer-left' || closed) return;
+        closed = true;
+        for (const handler of closeHandlers) handler();
       },
       onClose() {
         closed = true;

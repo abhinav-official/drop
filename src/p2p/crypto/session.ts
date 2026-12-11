@@ -24,6 +24,12 @@ export const FrameKind = {
   Done: 3,
   Complete: 4,
   Error: 5,
+  /** S5: receiver have-ranges, after proof, before the manifest. */
+  Resume: 6,
+  /** S5: receiver cumulative received bytes, the ack window. */
+  Ack: 7,
+  /** S5: receiver asks a clean resend of hash-failed resumed files. */
+  Restart: 8,
 } as const;
 export type FrameKind = (typeof FrameKind)[keyof typeof FrameKind];
 

@@ -185,7 +185,7 @@ describe('relay transport loopback', () => {
     ]);
     expect(received).toHaveLength(1);
     expect(received[0].entry.name).toBe('relay-proof.bin');
-    expect(received[0].blob.size).toBe(files[0].size);
+    expect(received[0].blob!.size).toBe(files[0].size);
     // Counters stand on both directions: chunks one way, proof and
     // complete the other. Nothing relayed in clear text frames here:
     // every frame counted went through the accountant.
@@ -295,7 +295,7 @@ describe('path selection', () => {
       receiveFiles(receiverSide.channel, { secure: { secret: SECRET, code: CODE } }),
       sendFiles(senderSide.channel, files, { secure: { secret: SECRET, code: CODE } }),
     ]);
-    expect(received[0].blob.size).toBe(files[0].size);
+    expect(received[0].blob!.size).toBe(files[0].size);
     senderSide.close();
     receiverSide.close();
   });

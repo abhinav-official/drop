@@ -99,9 +99,9 @@ describe('loopback transfer', () => {
     const received = await receiving;
 
     expect(received.map((f) => f.entry.name)).toEqual(['big.bin', 'empty.txt', 'small.bin']);
-    expect(new Uint8Array(await received[0].blob.arrayBuffer())).toEqual(big);
-    expect(received[1].blob.size).toBe(0);
-    expect(new Uint8Array(await received[2].blob.arrayBuffer())).toEqual(small);
+    expect(new Uint8Array(await received[0].blob!.arrayBuffer())).toEqual(big);
+    expect(received[1].blob!.size).toBe(0);
+    expect(new Uint8Array(await received[2].blob!.arrayBuffer())).toEqual(small);
     const total = big.length + small.length;
     expect(sendProgress.at(-1)).toBe(total);
     expect(receiveProgress.at(-1)).toBe(total);
@@ -128,7 +128,7 @@ describe('loopback transfer', () => {
 
     await sending;
     const received = await receiving;
-    expect(new Uint8Array(await received[0].blob.arrayBuffer())).toEqual(data);
+    expect(new Uint8Array(await received[0].blob!.arrayBuffer())).toEqual(data);
   });
 
   it('rejects when the channel closes mid-send', async () => {

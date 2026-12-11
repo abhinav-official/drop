@@ -9,15 +9,14 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 
 ## Doing
 
-- S5: Resume and streaming to disk where the browser allows it.
+- S6: Hybrid switch. Large files go P2P, small and offline stay on R2, one interface. Locks D-006 first.
 
 ## Next
 
-- S6: Hybrid switch. Large files go P2P, small and offline stay on R2, one interface. Locks D-006 first.
+- S7: Tests and the cross-device check.
 
 ## Backlog
 
-- S7: Tests and the cross-device check.
 - S8: Ship. Live on drop.zcurv.com, open source, plain build write-up.
 - S9: FUTO ping with the proof link. The application sends from the Job Hunt chat.
 
@@ -28,6 +27,7 @@ Reason: shipped proof of peer-to-peer work. Evidence, not entries.
 ## Done
 
 - P1: Design picked. Hybrid, not a full switch. WarpDrop read as reference, code written by us. Proof: Tech chat, 11 Dec 2026.
+- S5: Resume and streaming. Disk sinks (File System Access, OPFS, memory last resort), have-ranges resume, ack window, hash-fail restart. Proof: 112 tests pass; kill-at-40% end-to-end, 128 MiB, only missing chunks resent, hash match after resume, 11 Dec 2026.
 - S4: Sealed relay. Room object forwards sealed frames only, credit-window backpressure, direct-first path selection with relay fallback. Proof: 100 tests pass; forced-relay end-to-end 128 MiB, crypto on, hash match, 2,055 frames logged at the Worker with no plaintext marker or file name in any frame, 11 Dec 2026.
 - S3: Crypto. AES-GCM via WebCrypto, HKDF keys from the fragment secret, mutual proof before file names, sealed manifest and chunks, SHA-256 end to end. Proof: 84 tests pass; end-to-end 256 MiB hash match with crypto on, wrong-secret receiver refused before names move, 11 Dec 2026.
 - S2: Direct transfer. WebRTC peer and data channel, 64 KiB chunks, backpressure, live stats both sides (speed, ETA, duration, progress). Proof: 69 tests pass; end-to-end 384 MiB plus a second file, SHA-256 match, on Muse's server through a local relay stand-in because direct UDP is blocked there. Direct-path proof stands for the Mac run. 11 Dec 2026.

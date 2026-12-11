@@ -83,6 +83,10 @@ async function connectSide(signalBase: string, code: string, role: Role) {
   const client = await connectSignaling(roomUrl(signalBase, code), role, {
     ...notes.handlers,
     ...relay.handlers,
+    onPresence: (event) => {
+      notes.handlers.onPresence(event);
+      relay.handlers.onPresence(event);
+    },
     onError: (error) => console.log(`[${role}] signaling error: ${error.code}`),
   });
   notes.attach(client);
