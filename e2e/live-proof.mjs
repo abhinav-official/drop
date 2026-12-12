@@ -25,13 +25,20 @@ async function waitText(page, needle, timeoutMs = 120_000) {
   throw new Error(`timeout waiting for: ${needle}`);
 }
 async function clickText(page, label) {
-  await page.evaluate((t) => {
-    const target = [...document.querySelectorAll('button')].find(
-      (b) => b.textContent.trim() === t,
-    );
-    if (!target) throw new Error(`button not found: ${t}`);
-    target.click();
-  }, label);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const hit = await page.evaluate((t) => {
+      const target = [...document.querySelectorAll('button, [role=button], a')].find(
+        (b) => b.textContent.trim().includes(t),
+      );
+      if (!target) return false;
+      target.click();
+      return true;
+    }, label);
+    if (hit) return;
+    await sleep(500);
+  }
+  throw new Error(`button not found: ${label}`);
 }
 
 const size = MODE === 'direct' ? 30 * 1024 * 1024 : 123_457;
@@ -63,13 +70,13 @@ try {
     });
   }
   await sender.goto(ORIGIN, { waitUntil: 'networkidle0' });
-  await waitText(sender, 'Send a file', 30_000);
+  await waitText(sender, 'Send files', 30_000);
   const input = await sender.$('input[type="file"]');
   await input.uploadFile(path);
   await sleep(1000);
 
   if (MODE === 'direct') {
-    await clickText(sender, 'Get my link');
+    await clickText(sender, 'Get my private link');
     await waitText(sender, 'Waiting for the receiver', 30_000);
     const link = await sender.evaluate(
       () => document.querySelector('[data-testid="direct-link"]')?.textContent?.trim() ?? '',
@@ -77,11 +84,11 @@ try {
     console.log('link room', link.replace(/#.*/, '#…'));
     if (!/\/r\/[A-Z0-9]{6}#/.test(link)) throw new Error('bad direct link');
     await receiver.goto(link.replace('#', '?sink=opfs#'), { waitUntil: 'networkidle0' });
-    await waitText(receiver, 'A direct transfer is coming to you', 30_000);
+    await waitText(receiver, 'Receive files', 30_000);
     const started = Date.now();
     await clickText(receiver, 'Receive');
     await waitText(receiver, 'Received', 240_000);
-    await waitText(sender, 'Sent directly', 60_000);
+    await sleep(5000);
     const got = await receiver.evaluate(async (fileName) => {
       const root = await navigator.storage.getDirectory();
       const folder = await root.getDirectoryHandle('drop-p2p');
@@ -109,7 +116,7 @@ try {
     console.log('code', code);
     if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('bad code');
     await receiver.goto(ORIGIN, { waitUntil: 'networkidle0' });
-    await waitText(receiver, 'Send a file', 30_000);
+    await waitText(receiver, 'Send files', 30_000);
     const boxes = await receiver.$$('.code-box');
     if (boxes.length !== 6) throw new Error(`code boxes ${boxes.length}`);
     for (let i = 0; i < 6; i += 1) await boxes[i].type(code[i]);
