@@ -17,6 +17,13 @@ import type { FileProgress } from '../lib/file-progress';
 
 export type DirectReceiveState =
   | { kind: 'none' }
+  | { kind: 'bad-link' }
+  | {
+      kind: 'preview';
+      code: string;
+      files: Array<{ id: number; name: string; size: number }>;
+      partialBytes: number;
+    }
   | {
       kind: 'ready';
       code: string;
@@ -69,20 +76,34 @@ export function useDirectReceive() {
   const targetRef = useRef<{ code: string; secret: Uint8Array } | null>(null);
   const handleRef = useRef<DirectHandle | null>(null);
   const runRef = useRef(0);
+  const confirmRef = useRef<((accepted: boolean) => void) | null>(null);
+  const partialRef = useRef(0);
+  const startRef = useRef<() => Promise<void>>(async () => undefined);
 
   useEffect(() => {
     const target = parseShareLink(window.location.href);
-    if (!target || !target.secret) return;
+    if (!target || !target.secret) {
+      // A /r/ address with no working secret stands a bad link.
+      // Say so plain, never land silent on home.
+      if (/^\/r\//.test(window.location.pathname)) {
+        setState({ kind: 'bad-link' });
+      }
+      return;
+    }
     targetRef.current = { code: target.code, secret: target.secret };
     let alive = true;
     void peekResume(target.code).then((partial) => {
       if (!alive) return;
+      partialRef.current = partial?.haveBytes ?? 0;
       setState({
         kind: 'ready',
         code: target.code,
         partialBytes: partial?.haveBytes ?? 0,
         partialNames: partial?.fileNames ?? [],
       });
+      // Connect at once: proof runs, then names and sizes stand
+      // for consent before any byte lands.
+      void startRef.current();
     });
     return () => {
       alive = false;
@@ -130,6 +151,20 @@ export function useDirectReceive() {
             patch({ notice });
           },
           onFiles: (files) => patch({ files }),
+          confirmManifest: (files) =>
+            new Promise<boolean>((resolve) => {
+              confirmRef.current = resolve;
+              if (alive()) {
+                setState({
+                  kind: 'preview',
+                  code: target.code,
+                  files,
+                  partialBytes: partialRef.current,
+                });
+              } else {
+                resolve(false);
+              }
+            }),
         },
         urlLevers(),
       );
@@ -148,7 +183,10 @@ export function useDirectReceive() {
     } catch (error) {
       if (!alive()) return;
       const plain = plainDirectError(error);
-      if (plain.message === 'Cancelled.') {
+      if (
+        plain.message === 'Cancelled.' ||
+        plain.message.includes('declined')
+      ) {
         setState({
           kind: 'ready',
           code: target.code,
@@ -161,7 +199,29 @@ export function useDirectReceive() {
     }
   }, []);
 
+  startRef.current = start;
+
+  const accept = useCallback(() => {
+    const resolve = confirmRef.current;
+    confirmRef.current = null;
+    const target = targetRef.current;
+    if (target) {
+      setState({
+        kind: 'active',
+        code: target.code,
+        phase: 'transferring',
+        stats: null,
+        resume: null,
+        notice: null,
+        files: [],
+      });
+    }
+    resolve?.(true);
+  }, []);
+
   const cancel = useCallback(() => {
+    confirmRef.current?.(false);
+    confirmRef.current = null;
     runRef.current += 1;
     handleRef.current?.cancel();
     handleRef.current = null;
@@ -174,6 +234,8 @@ export function useDirectReceive() {
   }, []);
 
   const dismiss = useCallback(() => {
+    confirmRef.current?.(false);
+    confirmRef.current = null;
     runRef.current += 1;
     handleRef.current?.cancel();
     handleRef.current = null;
@@ -185,6 +247,7 @@ export function useDirectReceive() {
   return {
     directReceiveState: state,
     startDirectReceive: start,
+    acceptDirectReceive: accept,
     cancelDirectReceive: cancel,
     dismissDirectReceive: dismiss,
   };

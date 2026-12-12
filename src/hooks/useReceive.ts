@@ -55,7 +55,7 @@ export function useReceive() {
       const meta = await fetchMeta(c);
       setPendingFile(meta);
     } catch {
-      setReceiveError('Code not found or expired.');
+      setReceiveError('That code did not work. Check the letters, or ask for a new code. Codes last 24 hours.');
     } finally {
       setReceiving(false);
     }
@@ -115,7 +115,7 @@ export function useReceive() {
       const meta = await fetchMeta(c);
       setPendingFile(meta);
     } catch {
-      setReceiveError('Code not found or expired.');
+      setReceiveError('That code did not work. Check the letters, or ask for a new code. Codes last 24 hours.');
     } finally {
       setReceiving(false);
     }

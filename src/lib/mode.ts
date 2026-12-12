@@ -29,6 +29,8 @@ export interface ModeDecision {
   canCode: boolean;
   /** Plain reason Code stands disabled, where it does. */
   codeDisabledReason: string | null;
+  /** Plain reason the default stands suggested. */
+  suggestedReason: string;
   /** True where the user's pick overrode the default. */
   overridden: boolean;
   /** Files in the picked set. */
@@ -60,8 +62,16 @@ export function decideMode(
     codeDisabledReason: canCode
       ? null
       : fileCount > 1
-        ? `Code carries one file. Direct carries the set of ${fileCount} files.`
-        : 'Code holds up to 100 MB. This file goes direct.',
+        ? `Code takes one file only. Direct takes all ${fileCount} files.`
+        : 'Code holds up to 100 MB. This file goes Direct, with no size limit.',
+    suggestedReason:
+      fileCount > 1
+        ? `Direct takes all ${fileCount} files in one go.`
+        : size > CODE_MAX_BYTES
+          ? 'Above 100 MB, Direct has no size limit.'
+          : size > DIRECT_DEFAULT_MIN_BYTES
+            ? 'Above 25 MB, Direct has no size limit and stores nothing.'
+            : 'At or under 25 MB, Code lets the receiver come later.',
     overridden: choice != null && mode !== defaultMode,
     fileCount,
     totalBytes: size,

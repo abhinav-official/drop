@@ -117,6 +117,16 @@ describe('stats formatting', () => {
   });
 });
 
+describe('suggestedReason (25 MB rule in plain words)', () => {
+  it('names the rule for each case', () => {
+    expect(decideMode(5 * MIB).suggestedReason).toMatch(/25 MB/);
+    expect(decideMode(32 * MIB).suggestedReason).toMatch(/Above 25 MB/);
+    expect(decideMode(200 * MIB).suggestedReason).toMatch(/no size limit/);
+    expect(decideMode(5 * MIB, null, 3).suggestedReason).toMatch(/all 3 files/);
+    expect(decideMode(5 * MIB, null, 3).codeDisabledReason).toMatch(/one file only/);
+  });
+});
+
 describe('plainDirectError', () => {
   it('wrong secret reads as a bad link', () => {
     const e = plainDirectError(new Error('proof failed: wrong secret'));

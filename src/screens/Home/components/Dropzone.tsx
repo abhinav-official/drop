@@ -108,7 +108,7 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
             ))}
           </div>
           <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>
-            Click to pick a different set
+            Tap to pick a different set
           </Text>
         </div>
       ) : (
@@ -116,8 +116,8 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
           <div style={{ width: 56, height: 56, borderRadius: 28, background: dragOver ? 'rgba(224,62,0,0.22)' : 'rgba(224,62,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <UploadIcon />
           </div>
-          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop them here' : 'Drag your files here'}</Text>
-          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center', lineHeight: 1.5, maxWidth: 340 }}>or click to browse, many at once. Code one file up to 100 MB, Direct the whole set, any size</Text>
+          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop them here' : 'Choose your files'}</Text>
+          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center', lineHeight: 1.5, maxWidth: 340 }}>Tap to choose, many at once. Code: one file up to 100 MB. Direct: the whole set, any size, no limit.</Text>
         </div>
       )}
     </div>

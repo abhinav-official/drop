@@ -9,6 +9,7 @@ import type { DirectReceiveState } from '../../../hooks/useDirectReceive';
 interface DirectReceivePanelProps {
   state: Exclude<DirectReceiveState, { kind: 'none' }>;
   onStart: () => void;
+  onAccept: () => void;
   onCancel: () => void;
   onDismiss: () => void;
 }
@@ -37,6 +38,7 @@ const secondaryStyle: React.CSSProperties = {
 export function DirectReceivePanel({
   state,
   onStart,
+  onAccept,
   onCancel,
   onDismiss,
 }: DirectReceivePanelProps) {
@@ -52,12 +54,72 @@ export function DirectReceivePanel({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const saveAll = (files: Array<{ blob: Blob | null; entry: { name: string } }>) => {
+    files.forEach((file, index) => {
+      if (!file.blob) return;
+      setTimeout(() => saveFile(file.blob, file.entry.name), index * 350);
+    });
+  };
+
   return (
     <div
       data-testid="direct-receive"
       style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center', width: '100%', minWidth: 0 }}
     >
-      {state.kind === 'ready' ? (
+      {state.kind === 'bad-link' ? (
+        <>
+          <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
+            This link does not work
+          </Text>
+          <Text as="p" role="alert" style={{ fontSize: 13, color: '#B3261E', background: '#FFF7F7', border: '1px solid #F0C9C9', borderRadius: 10, padding: '10px 12px', margin: 0, lineHeight: 1.55 }}>
+            It may be old, or the sender may have closed their tab. Ask the
+            sender for a new link. Direct links work only while the sender
+            stays online.
+          </Text>
+          <Button label="Enter a code instead" variant="primary" width="100%" style={primaryStyle} onClick={onDismiss}>
+            Enter a code instead
+          </Button>
+        </>
+      ) : state.kind === 'preview' ? (
+        <>
+          <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
+            {state.files.length === 1
+              ? '1 file is ready for you'
+              : `${state.files.length} files are ready for you`}
+            {' · '}
+            {formatSize(state.files.reduce((sum, f) => sum + f.size, 0))}
+          </Text>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', maxHeight: 220, overflowY: 'auto' }}>
+            {state.files.map((file) => (
+              <div
+                key={file.id}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF', textAlign: 'left' }}
+              >
+                <Text as="span" style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {file.name}
+                </Text>
+                <Text as="span" style={{ fontSize: 12, color: '#555555', flexShrink: 0 }}>
+                  {formatSize(file.size)}
+                </Text>
+              </div>
+            ))}
+          </div>
+          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.55 }}>
+            They come straight from the sender's browser, sealed end to end.
+            Nothing is stored on a server. Keep this tab open until it
+            finishes.
+            {state.partialBytes > 0
+              ? ` ${formatSize(state.partialBytes)} already on this device; receiving resumes where it stopped.`
+              : ''}
+          </Text>
+          <Button label="Receive" variant="primary" width="100%" style={primaryStyle} onClick={onAccept}>
+            Receive
+          </Button>
+          <Button label="Decline" variant="secondary" style={secondaryStyle} onClick={onCancel}>
+            Decline
+          </Button>
+        </>
+      ) : state.kind === 'ready' ? (
         <>
           <div
             style={{
@@ -75,9 +137,9 @@ export function DirectReceivePanel({
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
             A direct transfer is coming to you
           </Text>
-          <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
-            Room {state.code}. Nothing is stored on a server, so the sender
-            must keep their tab open while it moves.
+          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.5 }}>
+            Connecting to the sender. File names and sizes stand here for
+            your OK before anything moves. Nothing is stored on a server.
           </Text>
           {state.partialBytes > 0 ? (
             <Text as="p" style={{ fontSize: 13, color: '#141414', margin: 0, lineHeight: 1.5, maxWidth: '100%', overflowWrap: 'anywhere' }}>
@@ -140,8 +202,27 @@ export function DirectReceivePanel({
             <CheckIcon />
           </div>
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
-            Received
+            All files are here. Save them now.
           </Text>
+          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.5 }}>
+            {state.files.length === 1 ? '1 file' : `${state.files.length} files`}
+            {' · '}
+            {formatSize(state.files.reduce((sum, f) => sum + f.entry.size, 0))}
+            . Closing this tab loses unsaved files.
+          </Text>
+          {state.files.some((file) => file.blob) ? (
+            <Button
+              label="Save all"
+              variant="primary"
+              width="100%"
+              style={primaryStyle}
+              onClick={() => saveAll(state.files)}
+            >
+              {state.files.filter((file) => file.blob).length === 1
+                ? 'Save file'
+                : 'Save all files'}
+            </Button>
+          ) : null}
           <TransferDetail
             direction="download"
             stats={state.stats}
@@ -185,9 +266,9 @@ export function DirectReceivePanel({
               <Button
                 key={`save-${file.entry.id}`}
                 label={`Save ${file.entry.name}`}
-                variant="primary"
+                variant="secondary"
                 width="100%"
-                style={{ ...primaryStyle, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 16px' }}
+                style={{ ...secondaryStyle, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 16px' }}
                 onClick={() => saveFile(file.blob, file.entry.name)}
               >
                 {state.files.length === 1

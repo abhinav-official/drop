@@ -304,7 +304,7 @@ try {
 
   const lever = DIRECT ? '' : `?turn=127.0.0.1:${turn.port}`;
   await senderPage.goto(`${origin}/${lever}`, { waitUntil: 'networkidle0' });
-  await waitForText(senderPage, 'Send a file', 30_000, 'sender');
+  await waitForText(senderPage, 'Send files, any size', 30_000, 'sender');
 
   await senderPage.screenshot({ path: join(SHOTS, 'ux-home-desktop.png') });
   await senderPage.setViewport({ width: 390, height: 844 });
@@ -346,13 +346,13 @@ try {
   check('mode trades stand in plain words', modeText.includes('nothing stored'));
   check(
     'Code stands disabled with the set reason in plain words',
-    modeText.includes('Code carries one file') &&
-      modeText.includes('set of 3 files'),
+    modeText.includes('Code takes one file only') &&
+      modeText.includes('all 3 files'),
   );
 
   await senderPage.evaluate(() => {
     const buttons = [...document.querySelectorAll('button')];
-    const target = buttons.find((b) => b.textContent.trim() === 'Get my link');
+    const target = buttons.find((b) => b.textContent.trim() === 'Get my private link');
     if (!target) throw new Error('Get my link button not found');
     target.click();
   });
@@ -474,7 +474,7 @@ try {
     'confirmation states the link dies',
     (await pageText(senderPage)).includes('the link dies'),
   );
-  await clickButtonByText(senderPage, 'Hide');
+  await clickButtonByText(senderPage, 'Hide, keep sending');
   await sleep(600);
   check('Hide closes the modal view only', !(await modalOpen(senderPage)));
   const barText = await senderPage.evaluate(
@@ -494,7 +494,7 @@ try {
     origin,
   ).replace('#', `${DIRECT ? '?sink=opfs' : `?turn=127.0.0.1:${turn.port}&sink=opfs`}#`);
   await receiverPage.goto(receiverUrl, { waitUntil: 'networkidle0' });
-  await waitForText(receiverPage, 'A direct transfer is coming to you', 30_000, 'receiver');
+  await waitForText(receiverPage, 'files are ready for you', 60_000, 'receiver');
   check('receiver link landing stands', true);
   await receiverPage.screenshot({ path: join(SHOTS, 'ux-receive-desktop.png') });
   await receiverPage.setViewport({ width: 390, height: 844 });
@@ -617,7 +617,7 @@ try {
         check('outside tap during transfer does not close the modal', stillOpen);
       }
       if (label === 'sender' && text.includes('Sent directly')) senderDone = true;
-      if (label === 'receiver' && text.includes('Received')) receiverDone = true;
+      if (label === 'receiver' && text.includes('All files are here')) receiverDone = true;
     }
     if (!(senderDone && receiverDone)) await sleep(200);
   }
@@ -717,7 +717,7 @@ try {
       .map((b) => b.textContent.trim())
       .filter((text) => text.startsWith('Save ')),
   );
-  check('one Save button per file stands', saveButtons.length === 3, saveButtons.join(' | '));
+  check('Save all plus one Save button per file stands', saveButtons.length === 4 && saveButtons[0] === 'Save all files', saveButtons.join(' | '));
   for (const source of sources) {
     const opfs = await receiverPage.evaluate(async (name) => {
       const root = await navigator.storage.getDirectory();

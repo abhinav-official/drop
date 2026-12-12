@@ -55,10 +55,10 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
   const disabledPrimaryStyle: React.CSSProperties = { width: '100%', height: 48, borderRadius: 12, background: '#E5E5E5', color: '#9A9A9A', border: 'none' };
 
   return (
-    <section className="drop-panel" style={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 32px rgba(20,20,20,0.08)', minHeight: 0 }}>
+    <section className="drop-panel drop-panel--send" style={{ background: '#FFFFFF', border: '1px solid #E6E4DF', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 32px rgba(20,20,20,0.08)', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Send a file</Heading>
-        <button type="button" aria-label="What can I send?" onClick={() => setHelpOpen(true)} className="icon-btn" style={{ width: 44, height: 44, borderRadius: 22, border: '1px solid #E6E4DF', background: '#FAF8F5', color: '#6F6F6F', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>?</button>
+        <Heading level={2} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>Send files</Heading>
+        <button type="button" onClick={() => setHelpOpen(true)} className="icon-btn" style={{ minHeight: 44, border: 'none', background: 'transparent', color: '#E03E00', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '0 4px' }}>What can I send?</button>
       </div>
       {helpOpen && (
         <Dialog isOpen={true} onOpenChange={(open) => { if (!open) setHelpOpen(false); }} width={420} maxHeight="calc(100dvh - 32px)" purpose="info" padding={0} style={{ border: 'none', outline: 'none', borderRadius: 20, boxShadow: '0 16px 48px rgba(20,20,20,0.16)' }}>
@@ -100,7 +100,7 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
       {sendState.kind === 'error' && <Text as="p" style={{ color: '#D32F2F', fontSize: 13, margin: 0 }}>{sendState.message}</Text>}
       <div style={{ marginTop: 'auto', width: '100%', display: 'block' }}>
         <Button
-          label={decision?.mode === 'direct' ? 'Get my link' : 'Get my code'}
+          label={decision?.mode === 'direct' ? 'Get my private link' : 'Get my code'}
           variant="primary"
           width="100%"
           style={file && sendState.kind !== 'sending' && !directActive ? primaryStyle : disabledPrimaryStyle}
@@ -114,9 +114,12 @@ export function SendPanel({ file, files, setFiles, sendState, progress, onFiles,
           {sendState.kind === 'sending'
             ? `Uploading ${progress}%`
             : decision?.mode === 'direct'
-              ? 'Get my link'
+              ? 'Get my private link'
               : 'Get my code'}
         </Button>
+        <Text as="p" style={{ fontSize: 12, color: '#555555', margin: '8px 0 0', textAlign: 'center', lineHeight: 1.5 }}>
+          Free with ads. This button may open one ad tab, once per visit. Your transfer stays on this tab.
+        </Text>
       </div>
       {file && sendState.kind !== 'idle' && (
         <UploadModal

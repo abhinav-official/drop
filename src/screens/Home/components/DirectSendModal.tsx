@@ -245,17 +245,24 @@ export function DirectSendModal({
                   alignItems: 'center',
                 }}
               >
+                <Text as="p" style={{ fontSize: 12, fontWeight: 600, color: '#555555', margin: 0, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  Transfer name
+                </Text>
                 <div
                   data-testid="direct-code"
                   className="direct-code"
-                  style={{ fontSize: 44, fontWeight: 700, letterSpacing: '0.14em', lineHeight: 1, paddingLeft: '0.14em' }}
+                  style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.14em', lineHeight: 1, paddingLeft: '0.14em' }}
                 >
                   {code}
                 </div>
+                <Text as="p" style={{ fontSize: 12, color: '#555555', margin: 0, lineHeight: 1.5, maxWidth: 340 }}>
+                  These letters alone will not work. Send the full private
+                  link below.
+                </Text>
                 {state.phase === 'waiting' ? (
                   <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
-                    Waiting for the receiver. Send them the full link and keep
-                    this tab open. Anyone with the full link can receive the files.
+                    Waiting for the receiver. Keep this tab open until it
+                    finishes; closing it stops the transfer.
                   </Text>
                 ) : state.phase === 'connecting' ? (
                   <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
@@ -277,8 +284,8 @@ export function DirectSendModal({
             {link ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-                  <Button label="Copy link" variant="secondary" style={secondaryStyle} onClick={() => void copyLink()}>
-                    {linkCopied ? 'Link copied' : 'Copy link'}
+                  <Button label="Copy private link" variant="primary" style={{ ...primaryStyle, flex: 1, width: 'auto' }} onClick={() => void copyLink()}>
+                    {linkCopied ? 'Private link copied' : 'Copy private link'}
                   </Button>
                   <Button label="Share" variant="secondary" style={secondaryStyle} onClick={() => void shareLink()}>
                     Share
@@ -301,6 +308,11 @@ export function DirectSendModal({
                   }}
                 >
                   {link}
+                </Text>
+                <Text as="p" style={{ fontSize: 12, color: '#555555', margin: 0, lineHeight: 1.5, textAlign: 'left' }}>
+                  Anyone with this link holds the key and can receive the
+                  files. Share it privately. The part after # is the key;
+                  it stays in the link and is not sent to our server.
                 </Text>
                 {localLink ? (
                   <Text
@@ -375,8 +387,8 @@ export function DirectSendModal({
                   >
                     Keep sending
                   </Button>
-                  <Button label="Hide" variant="secondary" style={secondaryStyle} onClick={onHide}>
-                    Hide
+                  <Button label="Hide, keep sending" variant="secondary" style={secondaryStyle} onClick={onHide}>
+                    Hide, keep sending
                   </Button>
                   <Button label="Stop send" variant="secondary" style={dangerStyle} onClick={onCancel}>
                     Stop send
@@ -385,8 +397,8 @@ export function DirectSendModal({
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 8 }}>
-                <Button label="Hide" variant="secondary" style={secondaryStyle} onClick={onHide}>
-                  Hide
+                <Button label="Hide, keep sending" variant="secondary" style={secondaryStyle} onClick={onHide}>
+                  Hide, keep sending
                 </Button>
                 <Button
                   label="Cancel direct send"

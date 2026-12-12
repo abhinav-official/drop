@@ -108,6 +108,30 @@ describe('loopback transfer', () => {
     expect([...sendProgress].sort((x, y) => x - y)).toEqual(sendProgress);
   });
 
+  it('consent gate: names first, decline stops clean, accept moves bytes', async () => {
+    const [senderSide, receiverSide] = channelPair();
+    const data = pattern(150_000, 5);
+    const seen: string[] = [];
+    const receiving = receiveFiles(receiverSide, {
+      confirmManifest: async (files) => {
+        seen.push(...files.map((f) => `${f.name}:${f.size}`));
+        return false;
+      },
+    });
+    const sending = sendFiles(senderSide, [makeFile('shoot.zip', data)]);
+    await expect(receiving).rejects.toThrow(/declined/);
+    await expect(sending).rejects.toThrow();
+    expect(seen).toEqual([`shoot.zip:${data.length}`]);
+
+    const [s2, r2] = channelPair();
+    const receiving2 = receiveFiles(r2, {
+      confirmManifest: async () => true,
+    });
+    await sendFiles(s2, [makeFile('shoot.zip', data)]);
+    const received = await receiving2;
+    expect(new Uint8Array(await received[0].blob!.arrayBuffer())).toEqual(data);
+  });
+
   it('pauses on backpressure until the buffer drains', async () => {
     const [senderSide, receiverSide] = channelPair();
     senderSide.drainPerTick = 30_000; // drains slower than the sender fills

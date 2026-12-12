@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>A WeTransfer Alternative With No Accounts and No Links: drop</title>
-<meta name="description" content="drop is a WeTransfer alternative that uses a 6-letter code instead of a download link. No account, no email, files delete themselves after 24 hours." />
+<title>WeTransfer alternative with no account and no size limit | drop</title>
+<meta name="description" content="drop is a WeTransfer alternative with no account. Send one file up to 100 MB with a 6-letter code, or many files any size direct, browser to browser, nothing stored." />
 <link rel="canonical" href="https://drop.zcurv.com/wetransfer-alternative" />
-<meta property="og:title" content="A WeTransfer Alternative With No Accounts and No Links: drop" />
-<meta property="og:description" content="drop is a WeTransfer alternative that uses a 6-letter code instead of a download link. No account, no email, files delete themselves after 24 hours." />
+<meta property="og:title" content="WeTransfer alternative with no account and no size limit | drop" />
+<meta property="og:description" content="Code for one small file. Direct for many files at any size, browser to browser, nothing stored." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://drop.zcurv.com/wetransfer-alternative" />
 <meta property="og:image" content="https://drop.zcurv.com/og.png" />
@@ -21,7 +21,7 @@
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
   .mark { width: 32px; height: 32px; border-radius: 8px; background: #E03E00; display: inline-flex; align-items: center; justify-content: center; }
   .mark svg { width: 18px; height: 18px; }
-  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: #141414; }
   h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
   h2 { font-size: 20px; font-weight: 600; margin: 32px 0 12px; }
   p { margin: 0 0 16px; color: #141414; }
@@ -41,29 +41,42 @@
     <span class="mark"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#E03E00"/><path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="#FFFFFF"/></svg></span>
     <span class="word">drop</span>
   </a>
-  <h1>A WeTransfer Alternative With No Accounts and No Links</h1>
-  <p>drop is a free temporary file sharing tool. Instead of generating a download link you have to copy, paste and forward, drop gives you a 6-letter code. You type that code on the other device and the file downloads. Nothing to lose in an inbox, nothing to forward by mistake.</p>
+  <h1>WeTransfer alternative with no account and no size limit</h1>
+  <p>drop sends files in two ways. Code sends one file up to 100 MB with a 6-letter code. Direct sends many files at any size, browser to browser. No account is needed for either way.</p>
+
   <h2>Why a code instead of a link</h2>
-  <p>Links get buried in chat history, forwarded to the wrong person, or expire without warning. A 6-letter code is short enough to read out loud, type on a phone, or write on a sticky note. You share it the way you share a PIN, not a URL.</p>
+  <p>A 6-letter code is short. You can read it out loud or type it on a phone. The file sits in Cloudflare R2 storage. It auto-deletes after 24 hours. Anyone with the code can download it in that time. Share the code like a PIN.</p>
+  <p>The receiver can be offline when you send a Code file. The receiver downloads it later, in the 24 hours.</p>
+
+  <h2>Why direct for big files</h2>
+  <p>Direct is peer to peer over WebRTC. Files go from browser to browser. There is no size limit and no file count limit. Nothing is stored on a server.</p>
+  <p>Direct files are sealed end to end with AES-GCM. The secret key sits in the link fragment, after the # sign. The secret never reaches our server. Our signal worker sees the room code and connection notes only.</p>
+  <p>A 1 GB video fits Direct. Pick the file, get the private link, and send the full link. Both people stay online, with the tab open. If the transfer stops, open the same link to resume. Only the missing parts move again.</p>
+
   <h2>No account, no email</h2>
-  <p>You do not need to sign up, log in, or hand over an email address to use drop. Open the page, drop a file, get a code. The other device types the code and downloads. That is the whole flow.</p>
-  <h2>Files delete themselves</h2>
-  <p>Every file on drop is removed automatically 24 hours after it was sent. There is no archive to clean up later and no permanent copy sitting on a server. If you need to send again, send again.</p>
+  <p>You do not need to sign up or log in. You do not give an email address. Open the page, pick your files, and send. drop is free with ads. A transfer button may open one ad tab, once per visit.</p>
+
   <h2>drop vs WeTransfer</h2>
+  <p class="muted">Checked 12 Dec 2026.</p>
   <div class="card">
     <table>
       <tr><th>Feature</th><th>drop</th><th>WeTransfer (free)</th></tr>
-      <tr><td>Maximum file size</td><td>100 MB</td><td>2 GB</td></tr>
-      <tr><td>Account required</td><td>No</td><td>Asks for email addresses</td></tr>
-      <tr><td>How the receiver gets the file</td><td>6-letter code</td><td>Download link</td></tr>
-      <tr><td>File lifetime</td><td>Deletes after 24 hours automatically</td><td>Link expiry varies</td></tr>
+      <tr><td>Maximum size</td><td>Code: 100 MB, one file. Direct: no size limit, many files</td><td>2 GB</td></tr>
+      <tr><td>Account required</td><td>No account, no email</td><td>Asks for email addresses</td></tr>
+      <tr><td>How the receiver gets the file</td><td>6-letter code, or the full private link for Direct</td><td>Download link</td></tr>
+      <tr><td>Stored on a server</td><td>Code: yes, deletes after 24 hours. Direct: nothing stored</td><td>Yes, until the link expires</td></tr>
+      <tr><td>Both people online</td><td>Code: no. Direct: yes, tab stays open</td><td>No</td></tr>
     </table>
   </div>
-  <p class="muted">Be honest about the trade-off: WeTransfer allows bigger files. drop is for the case where you want speed and zero friction over size. If you need to move a 1 GB video, use a service built for that. If you need to send a document, a photo set, or a small archive in the next minute, drop does it with a code and no sign-up.</p>
+  <p>Here is the honest trade-off. WeTransfer free takes bigger files than Code mode. Its receiver can download later. Direct takes files at any size, with nothing stored. But both people must stay online. The tab must stay open.</p>
+  <p>drop uses no relay server. Some strict networks cannot connect direct. Then a Direct transfer waits, then fails plain. Code mode still works for one file up to 100 MB.</p>
+  <p>Pick Code for one small file and a short code. Pick Direct for a whole set of files at any size. Pick the mode that fits the file in front of you.</p>
+
   <a class="cta" href="/">Try drop now</a>
   <div class="footer">
     <a href="/how-it-works">How it works</a>
     <a href="/privacy">Privacy</a>
+    <a href="https://github.com/abhinav-official/drop">Open source on GitHub (MIT)</a>
   </div>
 </div>
 </body>

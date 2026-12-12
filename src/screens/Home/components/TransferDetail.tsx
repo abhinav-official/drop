@@ -99,7 +99,7 @@ export function TransferDetail({
       </div>
       <div className="transfer-stats">
         <Row
-          label={direction === 'upload' ? 'Uploaded' : 'Downloaded'}
+          label={direction === 'upload' ? 'Sent' : 'Received'}
           value={
             stats ? (
               <>

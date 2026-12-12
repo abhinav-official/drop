@@ -77,6 +77,16 @@ export interface ReceiveOptions {
     files: Array<{ id: number; name: string; size: number; heldBytes: number }>,
   ) => void;
   /**
+   * Consent gate: fires after proof and manifest check, before any
+   * sink opens or chunk lands. Names reach the user only here,
+   * never before proof. False declines the whole set clean.
+   * Chunks queue in order behind the gate; sender backpressure
+   * holds the rest.
+   */
+  confirmManifest?: (
+    files: Array<{ id: number; name: string; size: number }>,
+  ) => Promise<boolean>;
+  /**
    * Secure session (S3): mutual proof before the manifest is
    * accepted, every frame AES-GCM sealed, per-file SHA-256 checked
    * at done. Without it, S2 clear frames stand.
@@ -289,6 +299,17 @@ export function receiveFiles(
       if (files) return fail('second manifest in one session');
       const check = checkManifest(frame);
       if (!check.ok) return fail(`bad manifest: ${check.message}`);
+      if (options.confirmManifest) {
+        const accepted = await options.confirmManifest(
+          check.manifest.files.map((file) => ({
+            id: file.id,
+            name: sanitizeName(file.name),
+            size: file.size,
+          })),
+        );
+        if (!accepted) return fail('Receiver declined the files.');
+        if (settled) return;
+      }
 
       files = new Map();
       totalSize = check.manifest.files.reduce((sum, f) => sum + f.size, 0);

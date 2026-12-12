@@ -69,6 +69,13 @@ export interface DirectCallbacks {
    * progress never drives a render per chunk.
    */
   onFiles?: (files: FileProgress[]) => void;
+  /**
+   * Receiver consent gate: file names and sizes stand ready after
+   * proof; true starts the transfer, false declines clean.
+   */
+  confirmManifest?: (
+    files: Array<{ id: number; name: string; size: number }>,
+  ) => Promise<boolean>;
 }
 
 export interface DirectOptions {
@@ -597,6 +604,7 @@ export async function startDirectReceive(
             true,
           );
         },
+        confirmManifest: callbacks.confirmManifest,
         onResume: callbacks.onResume,
         onRestart: (names) => {
           feed.update(restartFileProgress(feed.current, names), true);

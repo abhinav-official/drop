@@ -87,8 +87,8 @@ describe('mode decision on the set (multi-file)', () => {
     expect(d.canCode).toBe(false);
     expect(d.fileCount).toBe(3);
     expect(d.totalBytes).toBe(6 * MIB);
-    expect(d.codeDisabledReason).toMatch(/Code carries one file/);
-    expect(d.codeDisabledReason).toMatch(/set of 3 files/);
+    expect(d.codeDisabledReason).toMatch(/Code takes one file only/);
+    expect(d.codeDisabledReason).toMatch(/all 3 files/);
   });
 
   it('a Code pick with many files falls back to Direct, never drops', () => {

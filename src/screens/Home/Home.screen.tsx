@@ -24,10 +24,10 @@ export function HomeScreen({ send, receive, counter, directSend, directReceive }
             <BrandMark size={28} />
             <Text as="span" style={{ fontSize: 28, fontWeight: 700, display: 'block', lineHeight: 1, letterSpacing: '-0.01em' }}>drop</Text>
           </div>
-          <Text as="h1" className="drop-title" style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '8px 0 0', color: '#141414' }}>Send any file with a 6-letter code.</Text>
-          <Text as="p" className="drop-subtitle" style={{ fontSize: 17, color: '#6F6F6F', margin: '10px 0 0', lineHeight: 1.4 }}>No accounts. No links to lose. It deletes itself in 24 hours.</Text>
+          <Text as="h1" className="drop-title" style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '8px 0 0', color: '#141414' }}>Send files, any size. No account.</Text>
+          <Text as="p" className="drop-subtitle" style={{ fontSize: 17, color: '#6F6F6F', margin: '10px 0 0', lineHeight: 1.4 }}>One file up to 100 MB by 6-letter code. Or many files direct, peer to peer, browser to browser, with no size limit and nothing stored.</Text>
         </header>
-        <main className="drop-main" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'stretch' }}>
+        <main className={directReceive.directReceiveState.kind !== 'none' ? 'drop-main drop-main--receive-first' : 'drop-main'} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'stretch' }}>
           <SendPanel
             file={send.file}
             files={send.files}
@@ -44,21 +44,18 @@ export function HomeScreen({ send, receive, counter, directSend, directReceive }
           <ReceivePanel receive={receive} direct={directReceive} />
         </main>
         <TransfersCounter displayCount={counter.displayCount} statsVisible={counter.statsVisible} pulse={counter.pulse} />
-        <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, flexWrap: 'wrap', color: '#6F6F6F', fontSize: 13 }} className="anim-in anim-delay-3">
-          <span>No account needed</span>
-          <span style={{ color: '#BFBFBF' }}>·</span>
-          <span>Deletes in 24 hours</span>
-          <span style={{ color: '#BFBFBF' }}>·</span>
-          <span>Code up to 100 MB · Direct any size</span>
+        <div style={{ marginTop: 24, textAlign: 'center', color: '#555555', fontSize: 13 }} className="anim-in anim-delay-3">
+          Free. No account. Code up to 100 MB, deletes in 24 hours. Direct any size, stores nothing.
         </div>
         <footer style={{ marginTop: 16, textAlign: 'center', color: '#6F6F6F', fontSize: 12, lineHeight: 1.6 }}>
-          <p style={{ margin: 0 }}>drop is a free file sharing tool. Send with a 6-letter code up to 100 MB, or direct browser to browser at any size, no account needed.</p>
-          <p style={{ margin: '4px 0 0' }}>
+          <p style={{ margin: 0 }}>
             <a href="/how-it-works" style={{ color: '#6F6F6F', textDecoration: 'none' }}>How it works</a>
             <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>
             <a href="/wetransfer-alternative" style={{ color: '#6F6F6F', textDecoration: 'none' }}>WeTransfer alternative</a>
             <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>
             <a href="/privacy" style={{ color: '#6F6F6F', textDecoration: 'none' }}>Privacy</a>
+            <span style={{ margin: '0 8px', color: '#BFBFBF' }}>·</span>
+            <a href="https://github.com/abhinav-official/drop" style={{ color: '#6F6F6F', textDecoration: 'none' }}>Open source (MIT) on GitHub</a>
           </p>
         </footer>
       </div>

@@ -276,6 +276,10 @@ dialog::backdrop {
   .drop-main {
     grid-template-columns: 1fr !important;
   }
+  /* A direct link receiver lands on Receive first, Send below. */
+  .drop-main--receive-first .drop-panel--receive {
+    order: -1;
+  }
   .tiles {
     display: none;
   }

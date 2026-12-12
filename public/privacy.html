@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Privacy at drop</title>
-<meta name="description" content="Privacy at drop: no accounts, files auto-delete after 24 hours, only a total transfers counter is kept, and ads may use cookies." />
+<title>Privacy at drop: what we store, and what we never see | drop</title>
+<meta name="description" content="Privacy at drop in two parts. Code files sit in Cloudflare R2 and delete in 24 hours. Direct files go browser to browser and nothing is stored. No account." />
 <link rel="canonical" href="https://drop.zcurv.com/privacy" />
-<meta property="og:title" content="Privacy at drop" />
-<meta property="og:description" content="Privacy at drop: no accounts, files auto-delete after 24 hours, only a total transfers counter is kept, and ads may use cookies." />
+<meta property="og:title" content="Privacy at drop: what we store, and what we never see | drop" />
+<meta property="og:description" content="Code files delete in 24 hours. Direct stores nothing. The link secret never reaches our server." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://drop.zcurv.com/privacy" />
 <meta property="og:image" content="https://drop.zcurv.com/og.png" />
@@ -21,7 +21,7 @@
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
   .mark { width: 32px; height: 32px; border-radius: 8px; background: #E03E00; display: inline-flex; align-items: center; justify-content: center; }
   .mark svg { width: 18px; height: 18px; }
-  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: #141414; }
   h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
   h2 { font-size: 20px; font-weight: 600; margin: 32px 0 12px; }
   p { margin: 0 0 16px; }
@@ -37,25 +37,33 @@
     <span class="mark"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#E03E00"/><path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="#FFFFFF"/></svg></span>
     <span class="word">drop</span>
   </a>
-  <h1>Privacy at drop</h1>
-  <p>drop is built to move a file and then get out of the way. We do not ask for accounts, email addresses, or any personal details to use the service.</p>
+  <h1>Privacy at drop: what we store, and what we never see</h1>
+  <p>drop needs no account and no email. We do not ask for personal details to use the service. Privacy is not the same for the two modes. This page states each part plain.</p>
 
-  <h2>What we store</h2>
-  <p>When you send a file, it is stored only until it auto-deletes 24 hours later. After that it is gone. We do not keep a copy and we do not build a profile of what you sent.</p>
+  <h2>Code mode: stored for 24 hours</h2>
+  <p>Code sends one file up to 100 MB. The file is stored in Cloudflare R2. It auto-deletes after 24 hours. After that, it is gone. We keep no copy after the delete.</p>
+  <p>Anyone with the 6-letter code can download the file in those 24 hours. Share the code like a PIN. The receiver can download later. The receiver does not need to be online when you send.</p>
+
+  <h2>Direct mode: nothing stored</h2>
+  <p>Direct sends many files at any size. Files go peer to peer, browser to browser, over WebRTC. Direct files never touch our server. Nothing is stored.</p>
+  <p>Direct files are sealed end to end with AES-GCM. Only the two browsers can open them. The secret key sits in the link fragment, after the # sign. Link fragments never reach a server. The secret never reaches our server.</p>
+  <p>Our signal worker helps the two browsers find each other. It sees the room code and connection notes only. It never sees your files, your file names, or the link secret. It stores nothing.</p>
+  <p>drop uses no relay server. Both people must stay online, with the tab open. Some strict networks cannot connect direct. Then the transfer fails plain. No server carries your file bytes instead.</p>
 
   <h2>The only counter we keep</h2>
-  <p>The only number we track is a total count of transfers, shown on the home page. It is a single integer. It is not tied to any user, file, or device.</p>
+  <p>The only number we track is a total count of transfers. The home page shows this count. It is one number. It is not tied to any user, file, or device.</p>
 
   <h2>Advertising</h2>
-  <p>drop is supported by ads from third-party networks. Those networks may use cookies to serve and measure ads. Clicking a transfer button may open an ad in a new tab. We do not sell your files or your personal data to advertisers.</p>
+  <p>drop is free with ads. A transfer button may open one ad tab, once per visit. Your transfer stays on this tab. Ad networks may use cookies to serve and measure ads. We do not sell your files or your personal data to advertisers.</p>
 
-  <h2>Questions</h2>
-  <p>If you have a question about privacy at drop, open an issue on the project repository.</p>
+  <h2>Open source</h2>
+  <p>drop is open source under the MIT license. You can read the code on GitHub. If you have a question about privacy, open an issue on the project repository.</p>
 
   <a class="cta" href="/">Try drop now</a>
   <div class="footer">
     <a href="/how-it-works">How it works</a>
     <a href="/wetransfer-alternative">WeTransfer alternative</a>
+    <a href="https://github.com/abhinav-official/drop">Open source on GitHub (MIT)</a>
   </div>
 </div>
 </body>
