@@ -3,8 +3,8 @@ const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 function scaled(bytes: number): { value: number; unit: string } {
   let value = Math.max(0, bytes);
   let unit = 0;
-  while (value >= 1024 && unit < UNITS.length - 1) {
-    value /= 1024;
+  while (value >= 1000 && unit < UNITS.length - 1) {
+    value /= 1000;
     unit += 1;
   }
   return { value, unit: UNITS[unit] };
@@ -27,12 +27,12 @@ function rounded(value: number, line: number): string {
  * counts stay out; bytes read whole.
  */
 export function formatSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 1024) {
+  if (!Number.isFinite(bytes) || bytes < 1000) {
     return `${Math.max(0, Math.round(bytes || 0))} B`;
   }
   const { value, unit } = scaled(bytes);
   if (unit === 'GB' || unit === 'TB') return `${rounded(value, 100)} ${unit}`;
-  if (bytes >= 100 * 1024 * 1024) return `${Math.round(value)} ${unit}`;
+  if (bytes >= 100 * 1000 * 1000) return `${Math.round(value)} ${unit}`;
   return `${rounded(value, 100)} ${unit}`;
 }
 
@@ -42,7 +42,7 @@ export function formatSize(bytes: number): string {
  */
 export function formatSpeed(bytesPerSecond: number): string {
   if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return '—';
-  if (bytesPerSecond < 1024) return `${Math.round(bytesPerSecond)} B/s`;
+  if (bytesPerSecond < 1000) return `${Math.round(bytesPerSecond)} B/s`;
   const { value, unit } = scaled(bytesPerSecond);
   return `${rounded(value, 10)} ${unit}/s`;
 }

@@ -65,28 +65,28 @@ describe('decideMode (D-006 smart default)', () => {
 describe('stats formatting', () => {
   it('sizes: one decimal under 100 MB, whole MB/GB above', () => {
     expect(formatSize(512)).toBe('512 B');
-    expect(formatSize(1536)).toBe('1.5 KB');
-    expect(formatSize(32 * MIB)).toBe('32.0 MB');
-    expect(formatSize(82.9 * MIB)).toBe('82.9 MB');
-    expect(formatSize(99.9 * MIB)).toBe('99.9 MB');
+    expect(formatSize(1500)).toBe('1.5 KB');
+    expect(formatSize(32_000_000)).toBe('32.0 MB');
+    expect(formatSize(82_900_000)).toBe('82.9 MB');
+    expect(formatSize(99_900_000)).toBe('99.9 MB');
     // Rounding at the line leaves no stray decimal.
-    expect(formatSize(99.96 * MIB)).toBe('100 MB');
-    expect(formatSize(100 * MIB)).toBe('100 MB');
-    expect(formatSize(684.7 * MIB)).toBe('685 MB');
-    expect(formatSize(700 * MIB)).toBe('700 MB');
-    expect(formatSize(2.5 * 1024 * MIB)).toBe('2.5 GB');
-    expect(formatSize(2.87 * 1024 * MIB)).toBe('2.9 GB');
-    expect(formatSize(12.4 * 1024 * MIB)).toBe('12.4 GB');
+    expect(formatSize(99_960_000)).toBe('100 MB');
+    expect(formatSize(100_000_000)).toBe('100 MB');
+    expect(formatSize(684_700_000)).toBe('685 MB');
+    expect(formatSize(700_000_000)).toBe('700 MB');
+    expect(formatSize(2_500_000_000)).toBe('2.5 GB');
+    expect(formatSize(2_870_000_000)).toBe('2.9 GB');
+    expect(formatSize(12_400_000_000)).toBe('12.4 GB'); 
   });
 
   it('speed: one decimal under 10 MB/s, whole above, dash at zero', () => {
-    expect(formatSpeed(2.6 * MIB)).toBe('2.6 MB/s');
-    expect(formatSpeed(6.2 * MIB)).toBe('6.2 MB/s');
-    expect(formatSpeed(9.9 * MIB)).toBe('9.9 MB/s');
-    expect(formatSpeed(9.96 * MIB)).toBe('10 MB/s');
-    expect(formatSpeed(10 * MIB)).toBe('10 MB/s');
-    expect(formatSpeed(24.4 * MIB)).toBe('24 MB/s');
-    expect(formatSpeed(512 * 1024)).toBe('512 KB/s');
+    expect(formatSpeed(2_600_000)).toBe('2.6 MB/s');
+    expect(formatSpeed(6_200_000)).toBe('6.2 MB/s');
+    expect(formatSpeed(9_900_000)).toBe('9.9 MB/s');
+    expect(formatSpeed(9_960_000)).toBe('10 MB/s');
+    expect(formatSpeed(10_000_000)).toBe('10 MB/s');
+    expect(formatSpeed(24_400_000)).toBe('24 MB/s');
+    expect(formatSpeed(512_000)).toBe('512 KB/s'); 
     expect(formatSpeed(0)).toBe('—');
     expect(formatSpeed(Number.NaN)).toBe('—');
   });
