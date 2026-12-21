@@ -62,16 +62,16 @@ export function decideMode(
     codeDisabledReason: canCode
       ? null
       : fileCount > 1
-        ? `Code takes one file only. Direct takes all ${fileCount} files.`
-        : 'Code holds up to 100 MB. This file goes Direct, with no size limit.',
+        ? 'Code takes one file. Direct takes all files.'
+        : 'Over 100 MB. Direct has no size limit.',
     suggestedReason:
       fileCount > 1
-        ? `Direct takes all ${fileCount} files in one go.`
+        ? 'Direct takes all files.'
         : size > CODE_MAX_BYTES
-          ? 'Above 100 MB, Direct has no size limit.'
+          ? 'Direct has no size limit.'
           : size > DIRECT_DEFAULT_MIN_BYTES
-            ? 'Above 25 MB, Direct has no size limit and stores nothing.'
-            : 'At or under 25 MB, Code lets the receiver come later.',
+            ? 'Direct has no size limit.'
+            : 'Code lets the receiver come later.',
     overridden: choice != null && mode !== defaultMode,
     fileCount,
     totalBytes: size,

@@ -2,6 +2,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckIcon, FileIcon } from './BrandMark';
 import { TransferDetail } from './TransferDetail';
+import { TabLockChip } from './TabLockChip';
+import { deriveTabLock } from '../../../hooks/useBeforeUnload';
 import { initFileProgress, completeFileProgress } from '../../../lib/file-progress';
 import { formatDuration, formatSize, formatSpeed } from '../../../lib/format';
 import type { DirectReceiveState } from '../../../hooks/useDirectReceive';
@@ -18,16 +20,16 @@ const primaryStyle: React.CSSProperties = {
   width: '100%',
   height: 48,
   borderRadius: 12,
-  background: '#E03E00',
-  color: '#FFFFFF',
+  background: 'var(--drop-accent)',
+  color: 'var(--drop-on-accent)',
   border: 'none',
 };
 const secondaryStyle: React.CSSProperties = {
   height: 48,
   borderRadius: 8,
-  background: '#FFFFFF',
-  color: '#141414',
-  border: '1px solid #E6E4DF',
+  background: 'var(--drop-card)',
+  color: 'var(--drop-ink)',
+  border: '1px solid var(--drop-line)',
   width: '100%',
 };
 
@@ -71,7 +73,7 @@ export function DirectReceivePanel({
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
             This link does not work
           </Text>
-          <Text as="p" role="alert" style={{ fontSize: 13, color: '#B3261E', background: '#FFF7F7', border: '1px solid #F0C9C9', borderRadius: 10, padding: '10px 12px', margin: 0, lineHeight: 1.55 }}>
+          <Text as="p" role="alert" style={{ fontSize: 13, color: 'var(--drop-danger)', background: 'var(--drop-danger-wash)', border: '1px solid var(--drop-danger-line)', borderRadius: 10, padding: '10px 12px', margin: 0, lineHeight: 1.55 }}>
             It may be old, or the sender may have closed their tab. Ask the
             sender for a new link. Direct links work only while the sender
             stays online.
@@ -93,18 +95,18 @@ export function DirectReceivePanel({
             {state.files.map((file) => (
               <div
                 key={file.id}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF', textAlign: 'left' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid var(--drop-line)', borderRadius: 8, background: 'var(--drop-card)', textAlign: 'left' }}
               >
                 <Text as="span" style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {file.name}
                 </Text>
-                <Text as="span" style={{ fontSize: 12, color: '#555555', flexShrink: 0 }}>
+                <Text as="span" style={{ fontSize: 12, color: 'var(--drop-ink-2)', flexShrink: 0 }}>
                   {formatSize(file.size)}
                 </Text>
               </div>
             ))}
           </div>
-          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.55 }}>
+          <Text as="p" style={{ fontSize: 13, color: 'var(--drop-ink-2)', margin: 0, lineHeight: 1.55 }}>
             They come straight from the sender's browser, sealed end to end.
             Nothing is stored on a server. Keep this tab open until it
             finishes.
@@ -112,6 +114,7 @@ export function DirectReceivePanel({
               ? ` ${formatSize(state.partialBytes)} already on this device; receiving resumes where it stopped.`
               : ''}
           </Text>
+          <TabLockChip state={{ mode: 'waiting', percent: null }} />
           <Button label="Receive" variant="primary" width="100%" style={primaryStyle} onClick={onAccept}>
             Receive
           </Button>
@@ -126,7 +129,7 @@ export function DirectReceivePanel({
               width: 48,
               height: 48,
               borderRadius: 24,
-              background: 'rgba(224,62,0,0.10)',
+              background: 'color-mix(in srgb, var(--drop-accent) 10%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -137,12 +140,12 @@ export function DirectReceivePanel({
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
             A direct transfer is coming to you
           </Text>
-          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.5 }}>
+          <Text as="p" style={{ fontSize: 13, color: 'var(--drop-ink-2)', margin: 0, lineHeight: 1.5 }}>
             Connecting to the sender. File names and sizes stand here for
             your OK before anything moves. Nothing is stored on a server.
           </Text>
           {state.partialBytes > 0 ? (
-            <Text as="p" style={{ fontSize: 13, color: '#141414', margin: 0, lineHeight: 1.5, maxWidth: '100%', overflowWrap: 'anywhere' }}>
+            <Text as="p" style={{ fontSize: 13, color: 'var(--drop-ink)', margin: 0, lineHeight: 1.5, maxWidth: '100%', overflowWrap: 'anywhere' }}>
               {formatSize(state.partialBytes)} already on this device
               {state.partialNames.length
                 ? ` (${state.partialNames.join(', ')})`
@@ -167,13 +170,23 @@ export function DirectReceivePanel({
                 : 'Receiving directly'}
           </Text>
           {state.files.length > 0 ? (
-            <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, maxWidth: '100%', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
+            <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, maxWidth: '100%', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
               {state.files.length === 1
                 ? state.files[0].name
                 : `${state.files.length} files`}{' '}
               · {formatSize(state.files.reduce((sum, f) => sum + f.size, 0))}
             </Text>
           ) : null}
+          <TabLockChip
+            state={deriveTabLock({
+              sendKind: 'idle',
+              directSendKind: 'idle',
+              directReceiveKind: state.kind,
+              receiveDownloading: false,
+              directReceivePhase: state.phase,
+              directReceivePercent: state.stats?.percent ?? null,
+            })}
+          />
           <TransferDetail
             direction="download"
             stats={state.stats}
@@ -193,7 +206,7 @@ export function DirectReceivePanel({
               width: 56,
               height: 56,
               borderRadius: 28,
-              background: 'rgba(224,62,0,0.10)',
+              background: 'color-mix(in srgb, var(--drop-accent) 10%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -204,7 +217,7 @@ export function DirectReceivePanel({
           <Text as="p" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>
             All files are here. Save them now.
           </Text>
-          <Text as="p" style={{ fontSize: 13, color: '#555555', margin: 0, lineHeight: 1.5 }}>
+          <Text as="p" style={{ fontSize: 13, color: 'var(--drop-ink-2)', margin: 0, lineHeight: 1.5 }}>
             {state.files.length === 1 ? '1 file' : `${state.files.length} files`}
             {' · '}
             {formatSize(state.files.reduce((sum, f) => sum + f.entry.size, 0))}
@@ -245,19 +258,19 @@ export function DirectReceivePanel({
               <Text
                 key={`resumed-${file.entry.id}`}
                 as="p"
-                style={{ fontSize: 12, color: '#6F6F6F', margin: 0 }}
+                style={{ fontSize: 12, color: 'var(--drop-muted)', margin: 0 }}
               >
                 {file.entry.name}: {formatSize(file.resumedBytes)} resumed
               </Text>
             ))}
-          <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0 }}>
+          <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0 }}>
             Direct connection
             {state.stats
               ? ` · ${formatDuration(state.stats.elapsedMs)} · ${formatSpeed(state.stats.averageSpeedBps)} average`
               : ''}
           </Text>
           {state.notice ? (
-            <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: 0 }}>
+            <Text as="p" style={{ fontSize: 12, color: 'var(--drop-muted)', margin: 0 }}>
               {state.notice}
             </Text>
           ) : null}
@@ -279,7 +292,7 @@ export function DirectReceivePanel({
               <Text
                 key={`saved-${file.entry.id}`}
                 as="p"
-                style={{ fontSize: 13, color: '#141414', margin: 0, wordBreak: 'break-word' }}
+                style={{ fontSize: 13, color: 'var(--drop-ink)', margin: 0, wordBreak: 'break-word' }}
               >
                 {file.entry.name}: saved where you picked.
               </Text>
@@ -291,7 +304,7 @@ export function DirectReceivePanel({
         </>
       ) : (
         <>
-          <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+          <Text as="p" style={{ color: 'var(--drop-danger)', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
             {state.message}
           </Text>
           <Button label="Try again" variant="primary" width="100%" style={primaryStyle} onClick={onStart}>

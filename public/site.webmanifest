@@ -1,0 +1,13 @@
+{
+  "name": "drop",
+  "short_name": "drop",
+  "description": "Send files browser to browser. Direct mode: any size, peer to peer, nothing stored. Code mode: up to 100 MB with a 6-letter code.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAF7",
+  "theme_color": "#E03E00",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

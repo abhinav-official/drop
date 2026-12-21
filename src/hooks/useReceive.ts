@@ -1,9 +1,12 @@
 import { useState, useCallback, useRef } from 'react';
 import { fetchMeta } from '../lib/api';
 import type { DropMeta } from '../lib/api';
+import { parseReceiveInput } from '../lib/receive-input';
 
 export function useReceive() {
   const [codeBoxes, setCodeBoxes] = useState<string[]>(Array(6).fill(''));
+  const [receiveInput, setReceiveInput] = useState('');
+  const detected = receiveInput.trim() ? parseReceiveInput(receiveInput) : null;
   const [receiveError, setReceiveError] = useState<string | null>(null);
   const [receiving, setReceiving] = useState(false);
   const [pendingFile, setPendingFile] = useState<DropMeta | null>(null);
@@ -44,11 +47,11 @@ export function useReceive() {
   }, []);
 
   const handleReceive = useCallback(async () => {
-    const c = fullCode.trim().toUpperCase();
-    if (c.length !== 6) {
-      setReceiveError('Enter a 6-letter code.');
-      return;
-    }
+    const parsed = parseReceiveInput(receiveInput || fullCode);
+    if (parsed.kind === 'invalid') { setReceiveError(parsed.reason); return; }
+    if (parsed.kind === 'direct-link') { const u = new URL(parsed.url); window.location.href = u.pathname + u.hash; window.location.reload(); return; }
+    const c = parsed.code;
+    setCodeBoxes(c.split(''));
     setReceiving(true);
     setReceiveError(null);
     try {
@@ -59,7 +62,7 @@ export function useReceive() {
     } finally {
       setReceiving(false);
     }
-  }, [fullCode]);
+  }, [fullCode, receiveInput]);
 
   const handleDownload = useCallback(() => {
     if (!pendingFile) return;
@@ -108,7 +111,7 @@ export function useReceive() {
 
   const openWithCode = useCallback(async (code: string) => {
     const c = code.toUpperCase();
-    setCodeBoxes(c.split('').concat(Array(6 - c.length).fill('')).slice(0, 6));
+    setCodeBoxes(c.split('').concat(Array(6 - c.length).fill('')).slice(0, 6)); setReceiveInput(c);
     setReceiving(true);
     setReceiveError(null);
     try {
@@ -129,6 +132,7 @@ export function useReceive() {
   }, [downloading]);
 
   return {
+    receiveInput, setReceiveInput, detected,
     codeBoxes,
     boxRefs,
     receiveError,

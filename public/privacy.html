@@ -11,30 +11,39 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://drop.zcurv.com/privacy" />
 <meta property="og:image" content="https://drop.zcurv.com/og.png" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAF7" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101214" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://drop.zcurv.com/og.png" />
 <style>
+  :root { color-scheme: light dark; --canvas: light-dark(#FAFAF7,#101214); --card: light-dark(var(--card),#171A1E); --ink: light-dark(#14161A,#F2F0EA); --muted: light-dark(#6B7078,#9AA0A8); --line: light-dark(#E6E3DB,#262B31); --accent: light-dark(#E03E00,#FF6A3D); --on-accent: light-dark(var(--card),#06231B); }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #FAFAF8; color: #141414; line-height: 1.6; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--canvas); color: var(--ink); line-height: 1.6; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 64px; }
-  a { color: #E03E00; text-decoration: none; }
+  a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
-  .mark { width: 32px; height: 32px; border-radius: 8px; background: #E03E00; display: inline-flex; align-items: center; justify-content: center; }
+  .mark { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
   .mark svg { width: 18px; height: 18px; }
-  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: #141414; }
+  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
   h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
   h2 { font-size: 20px; font-weight: 600; margin: 32px 0 12px; }
   p { margin: 0 0 16px; }
-  .muted { color: #6F6F6F; }
-  .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; background: #E03E00; color: #FFFFFF; border-radius: 12px; font-weight: 600; }
-  .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #E6E4DF; font-size: 13px; color: #6F6F6F; }
+  .muted { color: var(--muted); }
+  .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; background: var(--accent); color: var(--on-accent); border-radius: 12px; font-weight: 600; }
+  .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .footer a { margin: 0 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="brand" href="/">
-    <span class="mark"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#E03E00"/><path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="#FFFFFF"/></svg></span>
+    <span class="mark"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#E03E00"/><path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="var(--card)"/></svg></span>
     <span class="word">drop</span>
   </a>
   <h1>Privacy at drop: what we store, and what we never see</h1>
@@ -54,14 +63,14 @@
   <p>The only number we track is a total count of transfers. The home page shows this count. It is one number. It is not tied to any user, file, or device.</p>
 
   <h2>Advertising</h2>
-  <p>drop is free with ads. A transfer button may open one ad tab, once per visit. Your transfer stays on this tab. Ad networks may use cookies to serve and measure ads. We do not sell your files or your personal data to advertisers.</p>
+  <p>Your transfer stays on this tab. Ad networks may use cookies to serve and measure ads. We do not sell your files or your personal data to advertisers.</p>
 
   <h2>Open source</h2>
   <p>drop is open source under the MIT license. You can read the code on GitHub. If you have a question about privacy, open an issue on the project repository.</p>
 
   <a class="cta" href="/">Try drop now</a>
   <div class="footer">
-    <a href="/how-it-works">How it works</a>
+    <a href="/how-it-works">About</a>
     <a href="/wetransfer-alternative">WeTransfer alternative</a>
     <a href="https://github.com/abhinav-official/drop">Open source on GitHub (MIT)</a>
   </div>

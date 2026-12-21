@@ -27,15 +27,15 @@ export function CodeInput({ codeBoxes, boxRefs, updateBox, handleBoxKeyDown, han
           style={{
             height: 56,
             padding: 0,
-            border: '1px solid #E6E4DF',
+            border: '1px solid var(--drop-line)',
             borderRadius: 8,
             textAlign: 'center',
             fontSize: 24,
             fontWeight: 600,
             letterSpacing: '0.05em',
             textTransform: 'uppercase',
-            background: '#FFFFFF',
-            color: '#141414',
+            background: 'var(--drop-card)',
+            color: 'var(--drop-ink)',
             outline: 'none',
           }}
         />

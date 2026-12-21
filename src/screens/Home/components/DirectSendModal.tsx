@@ -4,6 +4,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckIcon, CloseIcon, FileIcon } from './BrandMark';
 import { TransferDetail } from './TransferDetail';
+import { TabLockChip } from './TabLockChip';
+import { deriveTabLock } from '../../../hooks/useBeforeUnload';
 import { formatDuration, formatSize, formatSpeed } from '../../../lib/format';
 import type { DirectSendState } from '../../../hooks/useDirectSend';
 
@@ -21,25 +23,25 @@ const primaryStyle: React.CSSProperties = {
   width: '100%',
   height: 48,
   borderRadius: 12,
-  background: '#E03E00',
-  color: '#FFFFFF',
+  background: 'var(--drop-accent)',
+  color: 'var(--drop-on-accent)',
   border: 'none',
   fontWeight: 600,
 };
 const secondaryStyle: React.CSSProperties = {
   height: 48,
   borderRadius: 10,
-  background: '#FFFFFF',
-  color: '#141414',
-  border: '1px solid #E6E4DF',
+  background: 'var(--drop-card)',
+  color: 'var(--drop-ink)',
+  border: '1px solid var(--drop-line)',
   flex: 1,
   fontWeight: 500,
 };
 const dangerStyle: React.CSSProperties = {
   ...secondaryStyle,
-  color: '#D32F2F',
-  border: '1px solid #F0C9C9',
-  background: '#FFF7F7',
+  color: 'var(--drop-danger)',
+  border: '1px solid var(--drop-danger-line)',
+  background: 'var(--drop-danger-wash)',
 };
 
 function isLocalLink(link: string | undefined): boolean {
@@ -82,7 +84,7 @@ export function DirectSendModal({
       try {
         await navigator.share({
           title: 'drop',
-          text: `I am sending you ${setLabel} directly with drop. Open the link while I keep this tab open.`,
+          text: `I am sending you ${setLabel} with drop. Open the link while I keep this tab open.`,
           url: link,
         });
       } catch {
@@ -117,7 +119,7 @@ export function DirectSendModal({
         border: 'none',
         outline: 'none',
         borderRadius: 20,
-        boxShadow: '0 16px 48px rgba(20,20,20,0.16)',
+        boxShadow: '0 16px 48px var(--drop-shadow-16)',
         maxWidth: 'min(440px, calc(100vw - 24px))',
       }}
     >
@@ -125,7 +127,7 @@ export function DirectSendModal({
         data-testid="direct-send-modal"
         className="modal-shell"
         style={{
-          background: '#FFFFFF',
+          background: 'var(--drop-card)',
           borderRadius: 20,
         }}
       >
@@ -160,8 +162,8 @@ export function DirectSendModal({
             >
               {setLabel}
             </Text>
-            <Text as="span" style={{ fontSize: 13, color: '#6F6F6F' }}>
-              {formatSize(totalBytes)} · direct, nothing stored
+            <Text as="span" style={{ fontSize: 13, color: 'var(--drop-muted)' }}>
+              {formatSize(totalBytes)}
             </Text>
           </div>
           <button
@@ -173,10 +175,10 @@ export function DirectSendModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: '#F5F3EF',
+              background: 'var(--drop-surface-2)',
               border: 'none',
               cursor: 'pointer',
-              color: '#141414',
+              color: 'var(--drop-ink)',
               padding: 0,
             }}
           >
@@ -192,7 +194,7 @@ export function DirectSendModal({
                 width: 56,
                 height: 56,
                 borderRadius: 28,
-                background: 'rgba(224,62,0,0.10)',
+                background: 'color-mix(in srgb, var(--drop-accent) 10%, transparent)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -203,16 +205,15 @@ export function DirectSendModal({
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <Text as="p" style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-                Sent directly
+                Sent
               </Text>
-              <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
-                Direct connection
+              <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.5 }}>
                 {state.stats
                   ? ` · ${formatDuration(state.stats.elapsedMs)} · ${formatSpeed(state.stats.averageSpeedBps)} average`
                   : ''}
               </Text>
               {state.notice ? (
-                <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: 0 }}>
+                <Text as="p" style={{ fontSize: 12, color: 'var(--drop-muted)', margin: 0 }}>
                   {state.notice}
                 </Text>
               ) : null}
@@ -227,7 +228,7 @@ export function DirectSendModal({
             />
           </>
         ) : isError ? (
-          <Text as="p" style={{ color: '#D32F2F', fontSize: 14, margin: 0, lineHeight: 1.55 }}>
+          <Text as="p" style={{ color: 'var(--drop-danger)', fontSize: 14, margin: 0, lineHeight: 1.55 }}>
             {state.message}
           </Text>
         ) : (
@@ -235,8 +236,8 @@ export function DirectSendModal({
             {code ? (
               <div
                 style={{
-                  background: '#FAF8F5',
-                  border: '1px solid #EFEAE3',
+                  background: 'var(--drop-surface-2)',
+                  border: '1px solid var(--drop-line-soft)',
                   borderRadius: 16,
                   padding: '18px 12px 14px',
                   display: 'flex',
@@ -245,8 +246,8 @@ export function DirectSendModal({
                   alignItems: 'center',
                 }}
               >
-                <Text as="p" style={{ fontSize: 12, fontWeight: 600, color: '#555555', margin: 0, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  Transfer name
+                <Text as="p" style={{ fontSize: 12, fontWeight: 600, color: 'var(--drop-ink-2)', margin: 0, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  Shareable link
                 </Text>
                 <div
                   data-testid="direct-code"
@@ -255,37 +256,31 @@ export function DirectSendModal({
                 >
                   {code}
                 </div>
-                <Text as="p" style={{ fontSize: 12, color: '#555555', margin: 0, lineHeight: 1.5, maxWidth: 340 }}>
-                  These letters alone will not work. Send the full private
-                  link below.
-                </Text>
                 {state.phase === 'waiting' ? (
-                  <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
-                    Waiting for the receiver. Keep this tab open until it
-                    finishes; closing it stops the transfer.
+                  <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
+                    Waiting. Copy the link and keep this tab open.
                   </Text>
                 ) : state.phase === 'connecting' ? (
-                  <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
-                    Receiver is here. Connecting directly. The transfer waits
-                    for the connection; no server carries the files.
+                  <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55, maxWidth: 340 }}>
+                    Connecting. Keep this tab open.
                   </Text>
                 ) : (
-                  <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55 }}>
-                    Sending directly. Keep this tab open until it finishes.
+                  <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55 }}>
+                    Sending. Keep this tab open.
                   </Text>
                 )}
               </div>
             ) : null}
             {state.notice && state.phase === 'connecting' ? (
-              <Text as="p" style={{ fontSize: 12, color: '#6F6F6F', margin: 0, lineHeight: 1.5 }}>
+              <Text as="p" style={{ fontSize: 12, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.5 }}>
                 {state.notice}
               </Text>
             ) : null}
             {link ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-                  <Button label="Copy private link" variant="primary" style={{ ...primaryStyle, flex: 1, width: 'auto' }} onClick={() => void copyLink()}>
-                    {linkCopied ? 'Private link copied' : 'Copy private link'}
+                  <Button label="Copy link" variant="primary" style={{ ...primaryStyle, flex: 1, width: 'auto' }} onClick={() => void copyLink()}>
+                    {linkCopied ? 'Link copied' : 'Copy link'}
                   </Button>
                   <Button label="Share" variant="secondary" style={secondaryStyle} onClick={() => void shareLink()}>
                     Share
@@ -296,12 +291,12 @@ export function DirectSendModal({
                   data-testid="direct-link"
                   style={{
                     fontSize: 11,
-                    color: '#6F6F6F',
+                    color: 'var(--drop-muted)',
                     margin: 0,
                     wordBreak: 'break-all',
                     lineHeight: 1.5,
-                    background: '#FAF8F5',
-                    border: '1px solid #EFEAE3',
+                    background: 'var(--drop-surface-2)',
+                    border: '1px solid var(--drop-line-soft)',
                     borderRadius: 10,
                     padding: '8px 10px',
                     textAlign: 'left',
@@ -309,10 +304,8 @@ export function DirectSendModal({
                 >
                   {link}
                 </Text>
-                <Text as="p" style={{ fontSize: 12, color: '#555555', margin: 0, lineHeight: 1.5, textAlign: 'left' }}>
-                  Anyone with this link holds the key and can receive the
-                  files. Share it privately. The part after # is the key;
-                  it stays in the link and is not sent to our server.
+                <Text as="p" style={{ fontSize: 12, color: 'var(--drop-ink-2)', margin: 0, lineHeight: 1.5, textAlign: 'left' }}>
+                  Share this link privately.
                 </Text>
                 {localLink ? (
                   <Text
@@ -320,9 +313,9 @@ export function DirectSendModal({
                     data-testid="local-link-warning"
                     style={{
                       fontSize: 12,
-                      color: '#8A5A00',
-                      background: '#FFF6E0',
-                      border: '1px solid #F0DFB0',
+                      color: 'var(--drop-warn-ink)',
+                      background: 'var(--drop-warn-wash)',
+                      border: '1px solid var(--drop-warn-line)',
                       borderRadius: 10,
                       padding: '8px 10px',
                       margin: 0,
@@ -337,6 +330,16 @@ export function DirectSendModal({
                 ) : null}
               </div>
             ) : null}
+            <TabLockChip
+              state={deriveTabLock({
+                sendKind: 'idle',
+                directSendKind: state.kind,
+                directReceiveKind: 'none',
+                receiveDownloading: false,
+                directSendPhase: state.phase,
+                directSendPercent: state.stats?.percent ?? null,
+              })}
+            />
             <TransferDetail
               direction="upload"
               stats={state.stats}
@@ -361,8 +364,8 @@ export function DirectSendModal({
               <div
                 data-testid="stop-confirm"
                 style={{
-                  border: '1px solid #F0C9C9',
-                  background: '#FFF7F7',
+                  border: '1px solid var(--drop-danger-line)',
+                  background: 'var(--drop-danger-wash)',
                   borderRadius: 14,
                   padding: 14,
                   display: 'flex',
@@ -373,7 +376,7 @@ export function DirectSendModal({
                 <Text as="p" style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
                   Stop this send?
                 </Text>
-                <Text as="p" style={{ fontSize: 13, color: '#6F6F6F', margin: 0, lineHeight: 1.55 }}>
+                <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55 }}>
                   The transfer stops and the link dies. To keep it live, hide
                   this window instead. A live bar on the home screen brings
                   you back to the link.

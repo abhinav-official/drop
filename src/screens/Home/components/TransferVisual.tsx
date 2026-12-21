@@ -25,11 +25,33 @@ interface TransferVisualProps {
   phase: TransferVisualPhase;
 }
 
-const ACCENT = '#E03E00';
-const ACCENT_SOFT = '#FF7A45';
-const ACCENT_PALE = '#FFB380';
-const EMPTY = '#F0EDE8';
-const NODE_RING = '#E6E4DF';
+interface Palette {
+  accent: string;
+  accentSoft: string;
+  accentPale: string;
+  empty: string;
+  nodeRing: string;
+  card: string;
+  onAccent: string;
+}
+
+/* Canvas cannot read var() in fillStyle, so the palette comes
+   from the computed --drop-* variables once per effect run.
+   light-dark() resolves there against the OS setting. */
+function readPalette(): Palette {
+  const cs = getComputedStyle(document.documentElement);
+  const get = (name: string, fallback: string) =>
+    cs.getPropertyValue(name).trim() || fallback;
+  return {
+    accent: get('--drop-accent', '#E03E00'),
+    accentSoft: get('--drop-accent-soft', '#F0562A'),
+    accentPale: get('--drop-accent-pale', '#FFB59D'),
+    empty: get('--drop-line-soft', '#F0EDE8'),
+    nodeRing: get('--drop-line', '#E6E3DB'),
+    card: get('--drop-card', '#FFFFFF'),
+    onAccent: get('--drop-on-accent', '#FFFFFF'),
+  };
+}
 const HEIGHT = 96;
 
 interface Packet {
@@ -63,6 +85,14 @@ export function TransferVisual({
   const propsRef = useRef({ direction, percent, speedBps, phase });
   propsRef.current = { direction, percent, speedBps, phase };
   const [reduced, setReduced] = useState(false);
+  const [scheme, setScheme] = useState(0);
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => setScheme((n) => n + 1);
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,6 +106,7 @@ export function TransferVisual({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    const palette = readPalette();
     if (!ctx) return;
 
     let width = canvas.clientWidth || 320;
@@ -133,14 +164,14 @@ export function TransferVisual({
           // Slight per-block tone shift: the set reads as many
           // pieces, not one flat bar.
           const tone = ((i * 37) % 5) / 5;
-          ctx.fillStyle = tone > 0.7 ? ACCENT_SOFT : ACCENT;
+          ctx.fillStyle = tone > 0.7 ? palette.accentSoft : palette.accent;
           ctx.globalAlpha = 0.82 + tone * 0.18;
         } else if (i === filled && ph === 'flowing') {
           const pulse = reduced ? 0.7 : 0.55 + 0.35 * Math.sin(now / 160);
-          ctx.fillStyle = ACCENT_PALE;
+          ctx.fillStyle = palette.accentPale;
           ctx.globalAlpha = pulse;
         } else {
-          ctx.fillStyle = EMPTY;
+          ctx.fillStyle = palette.empty;
           ctx.globalAlpha = 1;
         }
         ctx.beginPath();
@@ -164,7 +195,7 @@ export function TransferVisual({
         for (let ring = 0; ring < 3; ring++) {
           const t = ((now - started) / 2400 + ring / 3) % 1;
           const radius = 8 + t * Math.max(30, fieldW * 0.42);
-          ctx.strokeStyle = ACCENT;
+          ctx.strokeStyle = palette.accent;
           ctx.globalAlpha = 0.28 * (1 - t);
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -192,7 +223,7 @@ export function TransferVisual({
           const x = sourceX + (frontierX - sourceX) * packet.t;
           const bow = Math.sin(packet.t * Math.PI) * packet.lane * (gridH / 2);
           const y = midY + bow;
-          ctx.fillStyle = packet.size > 3.4 ? ACCENT_SOFT : ACCENT;
+          ctx.fillStyle = packet.size > 3.4 ? palette.accentSoft : palette.accent;
           ctx.globalAlpha = 0.35 + 0.65 * Math.sin(Math.min(1, packet.t) * Math.PI);
           ctx.beginPath();
           ctx.arc(x, y, packet.size, 0, Math.PI * 2);
@@ -207,14 +238,14 @@ export function TransferVisual({
       const drawNode = (x: number, filledNode: boolean) => {
         ctx.beginPath();
         ctx.arc(x, midY, 7, 0, Math.PI * 2);
-        ctx.fillStyle = filledNode ? ACCENT : '#FFFFFF';
+        ctx.fillStyle = filledNode ? palette.accent : palette.card;
         ctx.fill();
-        ctx.strokeStyle = filledNode ? ACCENT : NODE_RING;
+        ctx.strokeStyle = filledNode ? palette.accent : palette.nodeRing;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.beginPath();
         ctx.arc(x, midY, 2.6, 0, Math.PI * 2);
-        ctx.fillStyle = filledNode ? '#FFFFFF' : ACCENT;
+        ctx.fillStyle = filledNode ? palette.onAccent : palette.accent;
         ctx.fill();
       };
       drawNode(sourceX, ph !== 'searching');
@@ -225,16 +256,16 @@ export function TransferVisual({
         const cx = width / 2;
         ctx.beginPath();
         ctx.arc(cx, midY, 15, 0, Math.PI * 2);
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = palette.card;
         ctx.fill();
-        ctx.strokeStyle = ACCENT;
+        ctx.strokeStyle = palette.accent;
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(cx - 6.5, midY + 0.5);
         ctx.lineTo(cx - 2, midY + 5);
         ctx.lineTo(cx + 7, midY - 5.5);
-        ctx.strokeStyle = ACCENT;
+        ctx.strokeStyle = palette.accent;
         ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -266,7 +297,7 @@ export function TransferVisual({
     // the phase or motion setting changes shape. Reduced motion
     // holds no loop, so percent joins the deps there and each tick
     // draws one static frame.
-  }, [phase, reduced, reduced ? percent : 0]);
+  }, [phase, reduced, scheme, reduced ? percent : 0]);
 
   return (
     <canvas

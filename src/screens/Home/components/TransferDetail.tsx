@@ -36,11 +36,11 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
         fontSize: 13,
       }}
     >
-      <span style={{ color: '#6F6F6F' }}>{label}</span>
+      <span style={{ color: 'var(--drop-muted)' }}>{label}</span>
       <span
         className="stat-value"
         style={{
-          color: '#141414',
+          color: 'var(--drop-ink)',
           fontWeight: 500,
           textAlign: 'right',
           fontVariantNumeric: 'tabular-nums',
@@ -88,7 +88,7 @@ export function TransferDetail({
           style={{
             fontSize: 28,
             fontWeight: 700,
-            color: '#141414',
+            color: 'var(--drop-ink)',
             minWidth: 84,
             textAlign: 'right',
             fontVariantNumeric: 'tabular-nums',
@@ -159,7 +159,7 @@ export function TransferDetail({
       {notice ? (
         <Text
           as="p"
-          style={{ fontSize: 12, color: '#6F6F6F', margin: 0, lineHeight: 1.45 }}
+          style={{ fontSize: 12, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.45 }}
         >
           {notice}
         </Text>

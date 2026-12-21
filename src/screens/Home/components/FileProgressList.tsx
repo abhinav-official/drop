@@ -34,9 +34,9 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
             alignItems: 'center',
             gap: 8,
             padding: '6px 10px',
-            border: '1px solid #E6E4DF',
+            border: '1px solid var(--drop-line)',
             borderRadius: 8,
-            background: file.state === 'moving' ? 'rgba(224,62,0,0.05)' : '#FFFFFF',
+            background: file.state === 'moving' ? 'color-mix(in srgb, var(--drop-accent) 5%, transparent)' : 'var(--drop-card)',
             opacity: file.state === 'waiting' ? 0.65 : 1,
           }}
         >
@@ -52,13 +52,13 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
               justifyContent: 'center',
               fontSize: 10,
               fontWeight: 700,
-              color: '#FFFFFF',
+              color: 'var(--drop-on-accent)',
               background:
                 file.state === 'done'
-                  ? '#E03E00'
+                  ? 'var(--drop-accent)'
                   : file.state === 'moving'
-                    ? '#FF7A45'
-                    : '#D8D5CF',
+                    ? 'var(--drop-accent-soft)'
+                    : 'var(--drop-dot-off)',
             }}
           >
             {file.state === 'done' ? '✓' : ''}
@@ -72,12 +72,12 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
-              color: '#141414',
+              color: 'var(--drop-ink)',
             }}
           >
             {file.name}
           </Text>
-          <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+          <Text as="span" className="file-row-size" style={{ fontSize: 12, color: 'var(--drop-muted)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
             {formatSize(file.size)}
           </Text>
           <Text
@@ -91,10 +91,10 @@ export function FileProgressList({ files }: { files: FileProgress[] }) {
               fontVariantNumeric: 'tabular-nums',
               color:
                 file.state === 'done'
-                  ? '#E03E00'
+                  ? 'var(--drop-accent)'
                   : file.state === 'moving'
-                    ? '#141414'
-                    : '#9A9A9A',
+                    ? 'var(--drop-ink)'
+                    : 'var(--drop-faint)',
             }}
           >
             {file.state === 'done' ? (

@@ -32,14 +32,14 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
 
   const style: React.CSSProperties = {
     minHeight: 180,
-    border: dragOver ? '2px solid #E03E00' : (hover ? '1px solid #141414' : '1px dashed #E6E4DF'),
+    border: dragOver ? '2px solid var(--drop-accent)' : (hover ? '1px solid var(--drop-ink)' : '1px dashed var(--drop-line)'),
     borderRadius: 12,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
     padding: 20,
-    background: dragOver ? 'rgba(224,62,0,0.08)' : '#FFFFFF',
+    background: dragOver ? 'color-mix(in srgb, var(--drop-accent) 8%, transparent)' : 'var(--drop-card)',
     transform: dragOver ? 'scale(1.01)' : 'scale(1)',
     transition: 'border-color 0.15s, background 0.15s, transform 0.15s',
   };
@@ -79,7 +79,7 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
             </Text>
             <button
               type="button"
-              className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 13, cursor: 'pointer', color: '#6F6F6F', padding: '0 8px', margin: '-8px -8px -8px 0' }}
+              className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 13, cursor: 'pointer', color: 'var(--drop-muted)', padding: '0 8px', margin: '-8px -8px -8px 0' }}
               onClick={(e) => { e.stopPropagation(); onClear(); }}
               aria-label="Remove all files"
             >
@@ -90,15 +90,15 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${file.size}-${index}`}
-                className="file-row" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 10px', border: '1px solid #E6E4DF', borderRadius: 8, background: '#FFFFFF' }}
+                className="file-row" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 10px', border: '1px solid var(--drop-line)', borderRadius: 8, background: 'var(--drop-card)' }}
               >
                 <Text as="span" style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {file.name}
                 </Text>
-                <Text as="span" className="file-row-size" style={{ fontSize: 12, color: '#6F6F6F', flexShrink: 0 }}>{formatSize(file.size)}</Text>
+                <Text as="span" className="file-row-size" style={{ fontSize: 12, color: 'var(--drop-muted)', flexShrink: 0 }}>{formatSize(file.size)}</Text>
                 <button
                   type="button"
-                  className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 18, lineHeight: 1, cursor: 'pointer', color: '#6F6F6F', padding: 0, flexShrink: 0 }}
+                  className="icon-btn" style={{ background: 'transparent', border: 'none', fontSize: 18, lineHeight: 1, cursor: 'pointer', color: 'var(--drop-muted)', padding: 0, flexShrink: 0 }}
                   onClick={(e) => { e.stopPropagation(); onRemove(index); }}
                   aria-label={`Remove ${file.name}`}
                 >
@@ -107,17 +107,16 @@ export function Dropzone({ files, onFiles, onRemove, onClear }: DropzoneProps) {
               </div>
             ))}
           </div>
-          <Text as="span" style={{ fontSize: 12, color: '#6F6F6F' }}>
-            Tap to pick a different set
+          <Text as="span" style={{ fontSize: 12, color: 'var(--drop-muted)' }}>
+            Choose different files
           </Text>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 56, height: 56, borderRadius: 28, background: dragOver ? 'rgba(224,62,0,0.22)' : 'rgba(224,62,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 56, height: 56, borderRadius: 28, background: dragOver ? 'color-mix(in srgb, var(--drop-accent) 22%, transparent)' : 'color-mix(in srgb, var(--drop-accent) 10%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <UploadIcon />
           </div>
-          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: '#141414' }}>{dragOver ? 'Drop them here' : 'Choose your files'}</Text>
-          <Text as="span" style={{ fontSize: 13, color: '#6F6F6F', textAlign: 'center', lineHeight: 1.5, maxWidth: 340 }}>Tap to choose, many at once. Code: one file up to 100 MB. Direct: the whole set, any size, no limit.</Text>
+          <Text as="span" style={{ fontSize: 16, fontWeight: 600, color: 'var(--drop-ink)' }}>{dragOver ? 'Drop them here' : 'Add files'}</Text>
         </div>
       )}
     </div>

@@ -3,15 +3,28 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>How drop works: code or direct, any size | drop</title>
+<title>About drop | drop</title>
 <meta name="description" content="Send one file up to 100 MB with a 6-letter code, or many files any size direct from browser to browser. No account. Code files delete in 24 hours. Direct stores nothing." />
 <link rel="canonical" href="https://drop.zcurv.com/how-it-works" />
-<meta property="og:title" content="How drop works: code or direct, any size | drop" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAF7" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101214" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta property="og:title" content="About drop | drop" />
 <meta property="og:description" content="Code for one small file. Direct for many files at any size, browser to browser, nothing stored." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://drop.zcurv.com/how-it-works" />
 <meta property="og:image" content="https://drop.zcurv.com/og.png" />
+<meta property="og:site_name" content="drop" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="drop. Browser to browser. Nothing stored." />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="About drop | drop" />
+<meta name="twitter:description" content="Code for one small file. Direct for many files at any size, browser to browser, nothing stored." />
+<meta name="twitter:image" content="https://drop.zcurv.com/og.png" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -51,38 +64,46 @@
     },
     {
       "@type": "Question",
-      "name": "Is drop free?",
+      "name": "What happens if I close the tab during a Direct transfer?",
+      "acceptedAnswer": {
+        "text": "The transfer stops. Direct stores nothing, so there is no resume from a server. Keep both tabs open until it finishes, or use Code mode if the other person cannot stay online."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need an account?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. drop is free with ads. A transfer button may open one ad tab, once per visit."
+        "text": "No account is needed."
       }
     }
   ]
 }
 </script>
 <style>
+  :root { color-scheme: light dark; --canvas: light-dark(#FAFAF7,#101214); --card: light-dark(#FFFFFF,#171A1E); --ink: light-dark(#14161A,#F2F0EA); --muted: light-dark(#6B7078,#9AA0A8); --line: light-dark(#E6E3DB,#262B31); --accent: light-dark(#E03E00,#FF6A3D); --on-accent: light-dark(#FFFFFF,#06231B); }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #FAFAF8; color: #141414; line-height: 1.6; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--canvas); color: var(--ink); line-height: 1.6; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 64px; }
-  a { color: #E03E00; text-decoration: none; }
+  a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
   .mark { width: 32px; height: 32px; border-radius: 8px; background: #E03E00; display: inline-flex; align-items: center; justify-content: center; }
   .mark svg { width: 18px; height: 18px; }
-  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: #141414; }
+  .word { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
   h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 16px; }
   h2 { font-size: 20px; font-weight: 600; margin: 32px 0 12px; }
   p { margin: 0 0 16px; }
-  .muted { color: #6F6F6F; }
-  .card { background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 20px; padding: 24px; box-shadow: 0 8px 32px rgba(20,20,20,0.06); margin: 16px 0; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin: 16px 0; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; margin: 0; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #E6E4DF; font-size: 14px; }
-  th { font-weight: 600; background: #FAFAF8; }
-  .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; background: #E03E00; color: #FFFFFF; border-radius: 12px; font-weight: 600; }
-  .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #E6E4DF; font-size: 13px; color: #6F6F6F; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { font-weight: 600; background: var(--canvas); }
+  .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; background: var(--accent); color: var(--on-accent); border-radius: 12px; font-weight: 600; }
+  .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .footer a { margin: 0 8px; }
   dt { font-weight: 600; margin-top: 12px; }
-  dd { margin: 4px 0 0 0; color: #6F6F6F; }
+  dd { margin: 4px 0 0 0; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -91,7 +112,7 @@
     <span class="mark"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#E03E00"/><path d="M32 14 C32 14 20 30 20 40 A12 12 0 0 0 44 40 C44 30 32 14 32 14 Z" fill="#FFFFFF"/></svg></span>
     <span class="word">drop</span>
   </a>
-  <h1>How drop works: code or direct, any size</h1>
+  <h1>About drop</h1>
   <p>drop has two ways to send files. Code sends one file with a 6-letter code. Direct sends many files from browser to browser. No account is needed for either way.</p>
 
   <div class="card">
@@ -141,8 +162,10 @@
     <dd>Code files delete after 24 hours. Direct stores nothing.</dd>
     <dt>Do I need an account?</dt>
     <dd>No. drop needs no account and no email.</dd>
-    <dt>Is drop free?</dt>
-    <dd>Yes. drop is free with ads. A transfer button may open one ad tab, once per visit.</dd>
+    <dt>What happens if I close the tab during a Direct transfer?</dt>
+    <dd>The transfer stops. Direct stores nothing, so there is no resume from a server. Keep both tabs open until it finishes. Use Code mode if the other person cannot stay online.</dd>
+    <dt>Do I need an account?</dt>
+    <dd>No account is needed.</dd>
   </dl>
 
   <a class="cta" href="/">Try drop now</a>

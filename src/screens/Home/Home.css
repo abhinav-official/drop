@@ -1,6 +1,54 @@
-/* drop home: responsive layout, modal scroll, product polish.
-   Inline styles carry the desktop shape; classes here carry the
-   breakpoints, scroll regions, and interaction states. */
+/* drop home: revamp tokens, responsive layout, modal scroll.
+   Warm paper light, graphite dark, one live orange-red accent.
+   Auto dark follows the OS setting through light-dark() and
+   color-scheme. Inline styles carry the desktop shape; classes
+   here carry tokens, breakpoints, scroll regions, motion. */
+
+:root {
+  color-scheme: light dark;
+  --drop-canvas: light-dark(#fafaf8, #101214);
+  --drop-card: light-dark(#ffffff, #171a1e);
+  --drop-surface-2: light-dark(#f5f3ef, #1e2227);
+  --drop-ink: light-dark(#141414, #f2f0ea);
+  --drop-ink-2: light-dark(#3e434b, #d8d5cc);
+  --drop-muted: light-dark(#6b7078, #9aa0a8);
+  --drop-faint: light-dark(#9aa0a8, #6b7078);
+  --drop-line: light-dark(#e6e3db, #262b31);
+  --drop-line-soft: light-dark(#f0ede8, #1e2227);
+  --drop-accent: light-dark(#e03e00, #ff6a3d);
+  --drop-accent-soft: light-dark(#f0562a, #ff8a66);
+  --drop-accent-pale: light-dark(#ffb59d, #7a2a12);
+  --drop-on-accent: light-dark(#ffffff, #1a0a04);
+  --drop-accent-wash-bg: light-dark(#fff1eb, #2a140c);
+  --drop-accent-line: light-dark(#ffd2c2, #5c2a18);
+  --drop-danger: light-dark(#c2412d, #ff7a66);
+  --drop-danger-wash: light-dark(#fff7f7, #2a1712);
+  --drop-danger-line: light-dark(#f0c9c9, #5c2e24);
+  --drop-warn-ink: light-dark(#8a5a00, #ffc65c);
+  --drop-warn-wash: light-dark(#fff6e0, #2a2110);
+  --drop-warn-line: light-dark(#f0dfb0, #57451c);
+  --drop-disabled-bg: light-dark(#e5e5e5, #23272d);
+  --drop-dot-off: light-dark(#d8d5cf, #3a4048);
+  --drop-shadow-04: light-dark(rgba(20, 22, 26, 0.04), rgba(0, 0, 0, 0.3));
+  --drop-shadow-08: light-dark(rgba(20, 22, 26, 0.08), rgba(0, 0, 0, 0.42));
+  --drop-shadow-16: light-dark(rgba(20, 22, 26, 0.16), rgba(0, 0, 0, 0.55));
+  --drop-backdrop: light-dark(rgba(20, 22, 26, 0.42), rgba(0, 0, 0, 0.62));
+  --drop-hero-bg:
+    radial-gradient(ellipse at 30% 18%, rgba(224, 62, 0, 0.09) 0%, transparent 55%),
+    radial-gradient(ellipse at 72% 82%, rgba(255, 190, 110, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse at center, #fafaf7 0%, #f2f0ea 100%);
+  --drop-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --drop-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --drop-hero-bg:
+      radial-gradient(ellipse at 30% 18%, rgba(255, 106, 61, 0.1) 0%, transparent 55%),
+      radial-gradient(ellipse at 72% 82%, rgba(255, 106, 61, 0.05) 0%, transparent 60%),
+      radial-gradient(ellipse at center, #101214 0%, #0b0d0f 100%);
+  }
+}
 
 *,
 *::before,
@@ -17,7 +65,8 @@ body {
 }
 
 body {
-  background: #fafaf8;
+  background: var(--drop-canvas);
+  color: var(--drop-ink);
 }
 
 button {
@@ -28,13 +77,13 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 2px solid #e03e00;
+  outline: 2px solid var(--drop-accent);
   outline-offset: 2px;
 }
 
 button:not(:disabled) {
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease, transform 0.1s ease;
 }
 
 button:not(:disabled):active {
@@ -64,24 +113,213 @@ button:not(:disabled):active {
 .drop-panel {
   min-width: 0;
   box-shadow:
-    0 1px 2px rgba(20, 20, 20, 0.04),
-    0 12px 36px rgba(20, 20, 20, 0.08) !important;
+    0 1px 2px var(--drop-shadow-04),
+    0 12px 36px var(--drop-shadow-08) !important;
+}
+
+/* ---------- live line ---------- */
+
+.live-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin-top: 18px;
+  font-family: var(--drop-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--drop-muted);
+}
+
+.live-line-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--drop-line);
+  overflow: hidden;
+}
+
+.live-line-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--drop-accent) 0 10px,
+    transparent 10px 22px
+  );
+  opacity: 0.55;
+  animation: lineTravel 1.6s linear infinite;
+}
+
+.live-line[data-direction="receive"] .live-line-track::after {
+  animation-direction: reverse;
+}
+
+@keyframes lineTravel {
+  from { transform: translateX(-22px); }
+  to { transform: translateX(0); }
+}
+
+.live-line-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--drop-accent);
+  flex-shrink: 0;
+}
+
+.live-line-dot--peer {
+  background: var(--drop-card);
+  border: 2px solid var(--drop-accent);
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+
+/* ---------- send / receive switch (mobile) ---------- */
+
+.panel-switch {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .panel-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--drop-surface-2);
+    border: 1px solid var(--drop-line);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+
+  .panel-switch-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: 999px;
+    background: var(--drop-card);
+    border: 1px solid var(--drop-line);
+    box-shadow: 0 1px 4px var(--drop-shadow-08);
+    transition: transform 0.22s var(--drop-ease);
+  }
+
+  .panel-switch[data-active="receive"] .panel-switch-thumb {
+    transform: translateX(100%);
+  }
+
+  .panel-switch button {
+    position: relative;
+    z-index: 1;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--drop-muted);
+    cursor: pointer;
+    transition: color 0.16s ease;
+  }
+
+  .panel-switch button[aria-selected="true"] {
+    color: var(--drop-ink);
+  }
+
+  /* Both panels stay mounted; the switch only hides one. */
+  .drop-main[data-active-panel="send"] .drop-panel--receive,
+  .drop-main[data-active-panel="receive"] .drop-panel--send {
+    display: none !important;
+  }
+
+  .drop-panel {
+    animation: panelIn 0.24s var(--drop-ease) both;
+  }
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- trust strip ---------- */
+
+.trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  margin-top: 24px;
+}
+
+.trust-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--drop-mono);
+  font-size: 12px;
+  color: var(--drop-ink-2);
+  background: var(--drop-card);
+  border: 1px solid var(--drop-line);
+  border-radius: 999px;
+  padding: 7px 13px;
+}
+
+.trust-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--drop-accent);
+  flex-shrink: 0;
+}
+
+/* ---------- tab lock chip ---------- */
+
+.tab-lock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  font-family: var(--drop-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--drop-ink);
+  background: var(--drop-accent-wash-bg);
+  border: 1px solid var(--drop-accent-line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  text-align: center;
+}
+
+.tab-lock-chip svg {
+  flex-shrink: 0;
+  color: var(--drop-accent);
+}
+
+.tab-lock-chip .tab-lock-percent {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--drop-accent);
 }
 
 /* ---------- dropzone ---------- */
 
 .dropzone:hover {
-  border-color: #141414;
-  background: #fafaf8;
+  border-color: var(--drop-ink);
+  background: var(--drop-canvas);
 }
 
 .dropzone.dragover {
-  background: rgba(224, 62, 0, 0.06);
-  border: 1px solid #e03e00;
+  background: color-mix(in srgb, var(--drop-accent) 6%, transparent);
+  border: 1px solid var(--drop-accent);
 }
 
 .dropzone:focus-visible {
-  outline: 2px solid #e03e00;
+  outline: 2px solid var(--drop-accent);
   outline-offset: 2px;
 }
 
@@ -102,12 +340,17 @@ button:not(:disabled):active {
   flex: 1 1 0;
   min-width: 0;
   max-width: 52px;
+  font-family: var(--drop-mono);
 }
 
 .code-box:focus,
 .astryx-text-input input:focus {
-  border-color: #e03e00;
-  box-shadow: 0 0 0 3px rgba(224, 62, 0, 0.12);
+  border-color: var(--drop-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--drop-accent) 12%, transparent);
+}
+
+.direct-code {
+  font-family: var(--drop-mono);
 }
 
 /* ---------- modal scroll ----------
@@ -126,8 +369,8 @@ button:not(:disabled):active {
 .modal-header {
   flex: 0 0 auto;
   padding: 20px 20px 12px;
-  border-bottom: 1px solid #f0ede8;
-  background: #ffffff;
+  border-bottom: 1px solid var(--drop-line-soft);
+  background: var(--drop-card);
 }
 
 .modal-scroll {
@@ -148,8 +391,8 @@ button:not(:disabled):active {
 .modal-footer {
   flex: 0 0 auto;
   padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid #f0ede8;
-  background: #ffffff;
+  border-top: 1px solid var(--drop-line-soft);
+  background: var(--drop-card);
 }
 
 .modal-close {
@@ -160,7 +403,7 @@ button:not(:disabled):active {
 }
 
 .modal-close:hover {
-  background: #efece6 !important;
+  background: var(--drop-surface-2) !important;
 }
 
 /* Plain dialogs (upload, receive, help) scroll the same way. */
@@ -171,12 +414,23 @@ button:not(:disabled):active {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Dialog enter: rise and fade, 240ms. Native dialog top layer. */
+dialog[open] {
+  animation: dialogIn 0.24s var(--drop-ease) both;
+}
+
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* ---------- transfer detail ---------- */
 
 .transfer-stats {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  font-family: var(--drop-mono);
 }
 
 .stat-row {
@@ -186,6 +440,10 @@ button:not(:disabled):active {
 .stat-value {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.transfer-percent {
+  font-family: var(--drop-mono);
 }
 
 .file-row {
@@ -198,12 +456,17 @@ button:not(:disabled):active {
   scrollbar-gutter: stable;
 }
 
+/* Progress bars ease between ticks; numbers stay honest. */
+.progress-fill {
+  transition: width 0.24s linear;
+}
+
 /* ---------- animation ---------- */
 
 @keyframes fadeSlideIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -212,19 +475,19 @@ button:not(:disabled):active {
 }
 
 .anim-in {
-  animation: fadeSlideIn 0.5s ease both;
+  animation: fadeSlideIn 0.32s var(--drop-ease) both;
 }
 
 .anim-delay-1 {
-  animation-delay: 0.1s;
+  animation-delay: 0.06s;
 }
 
 .anim-delay-2 {
-  animation-delay: 0.2s;
+  animation-delay: 0.12s;
 }
 
 .anim-delay-3 {
-  animation-delay: 0.3s;
+  animation-delay: 0.18s;
 }
 
 @keyframes pulseScale {
@@ -249,8 +512,20 @@ button:not(:disabled):active {
 @media (prefers-reduced-motion: reduce) {
   .anim-in,
   .pulse,
-  .live-dot {
+  .live-dot,
+  .live-line-dot--peer,
+  .drop-panel,
+  dialog[open] {
     animation: none;
+  }
+  .live-line-track::after {
+    animation: none;
+  }
+  .panel-switch-thumb {
+    transition: none;
+  }
+  .progress-fill {
+    transition: none;
   }
   button:not(:disabled) {
     transition: none;
@@ -266,7 +541,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(20, 20, 20, 0.42);
+  background: var(--drop-backdrop);
   backdrop-filter: blur(3px);
 }
 
@@ -275,10 +550,6 @@ dialog::backdrop {
 @media (max-width: 860px) {
   .drop-main {
     grid-template-columns: 1fr !important;
-  }
-  /* A direct link receiver lands on Receive first, Send below. */
-  .drop-main--receive-first .drop-panel--receive {
-    order: -1;
   }
   .tiles {
     display: none;
@@ -316,7 +587,7 @@ dialog::backdrop {
   }
 
   .mode-switch {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr 1fr !important;
   }
 
   .mode-option {
@@ -373,3 +644,85 @@ dialog::backdrop {
     display: none;
   }
 }
+
+/* ---------- v2 single box ---------- */
+.drop-title { font-size: clamp(40px, 5.2vw, 64px) !important; }
+.drop-subtitle { font-size: clamp(16px, 1.6vw, 19px) !important; }
+.live-line { max-width: 520px; margin-top: 28px; }
+.trust-strip { justify-content: flex-start; margin-top: 28px; }
+.drop-box {
+  background: var(--drop-card);
+  border: 1px solid var(--drop-line);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: 0 2px 6px var(--drop-shadow-04), 0 24px 64px var(--drop-shadow-08);
+  min-width: 0;
+}
+.drop-box .drop-panel {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
+  padding: 18px 14px 10px !important;
+  animation: panelIn 0.26s var(--drop-ease) both;
+}
+.drop-box[data-active-panel="send"] .drop-panel--receive,
+.drop-box[data-active-panel="receive"] .drop-panel--send { display: none !important; }
+.panel-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--drop-surface-2);
+  border: 1px solid var(--drop-line);
+  border-radius: 999px;
+  padding: 4px;
+}
+.panel-switch-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc(50% - 4px); border-radius: 999px;
+  background: var(--drop-card); border: 1px solid var(--drop-line);
+  box-shadow: 0 1px 4px var(--drop-shadow-08);
+  transition: transform 0.24s var(--drop-ease);
+}
+.panel-switch[data-active="receive"] .panel-switch-thumb { transform: translateX(100%); }
+.panel-switch button {
+  position: relative; z-index: 1; min-height: 46px; border: none;
+  background: transparent; border-radius: 999px; font-size: 15px;
+  font-weight: 650; color: var(--drop-muted); cursor: pointer;
+  transition: color 0.16s ease;
+}
+.panel-switch button[aria-selected="true"] { color: var(--drop-ink); }
+@media (max-width: 900px) {
+  .drop-layout { grid-template-columns: 1fr !important; gap: 28px !important; max-width: 560px !important; }
+  .drop-brand { order: -1; text-align: center; }
+  .drop-brand > div:first-child { justify-content: center; }
+  .drop-subtitle { margin-inline: auto !important; }
+  .live-line { margin-inline: auto; }
+  .trust-strip { justify-content: center; }
+  .drop-brand p { margin-inline: auto; }
+  .drop-title { font-size: clamp(34px, 9vw, 46px) !important; }
+}
+@media (max-width: 640px) {
+  .drop-shell { align-items: flex-start !important; padding: 22px 14px calc(28px + env(safe-area-inset-bottom,0px)) !important; }
+  .drop-box { padding: 10px; border-radius: 20px; }
+  .drop-box .drop-panel { padding: 16px 8px 6px !important; }
+  .watermark { display: none; }
+}
+@media (max-width: 900px) {
+  .drop-box { order: -1; }
+  .drop-brand { order: 0; }
+}
+
+/* Clean canvas: own art now, reserved visual space later. */
+.canvas-art{position:relative;height:220px;max-width:620px;margin-top:34px;overflow:hidden;border-radius:28px;background:radial-gradient(circle at 78% 22%,color-mix(in srgb,var(--drop-accent) 24%,transparent),transparent 34%),radial-gradient(circle at 18% 84%,rgba(255,190,110,.28),transparent 38%),linear-gradient(135deg,var(--drop-accent-wash-bg),var(--drop-surface-2));border:1px solid var(--drop-line)}
+.canvas-orbit{position:absolute;border:1px solid color-mix(in srgb,var(--drop-accent) 34%,transparent);border-radius:50%}
+.canvas-orbit--one{width:340px;height:340px;right:-70px;top:-150px}
+.canvas-orbit--two{width:220px;height:220px;left:-60px;bottom:-130px}
+.canvas-line{position:absolute;left:12%;right:12%;top:50%;height:2px;background:repeating-linear-gradient(90deg,var(--drop-accent) 0 12px,transparent 12px 24px);opacity:.65;animation:lineTravel 1.8s linear infinite}
+.canvas-art[data-direction="receive"] .canvas-line{animation-direction:reverse}
+.canvas-node{position:absolute;top:calc(50% - 9px);width:18px;height:18px;border-radius:50%;background:var(--drop-accent);box-shadow:0 0 0 10px color-mix(in srgb,var(--drop-accent) 14%,transparent)}
+.canvas-node--one{left:calc(12% - 9px)}.canvas-node--two{right:calc(12% - 9px);background:var(--drop-card);border:3px solid var(--drop-accent)}
+@media(max-width:900px){.canvas-art{height:150px;margin:24px auto 0}.drop-brand footer{text-align:center}}
+@media(prefers-reduced-motion:reduce){.canvas-line{animation:none}}
+
+.receive-single-input{width:100%;height:56px;border:1px solid var(--drop-line);border-radius:14px;background:var(--drop-card);color:var(--drop-ink);padding:0 16px;font-size:16px;outline:none;box-sizing:border-box}
+.receive-single-input:focus{border-color:var(--drop-accent);box-shadow:0 0 0 3px var(--drop-accent-wash-bg)}
