@@ -110,6 +110,7 @@ export function createStatsEmitter(
       if (finalBytes !== undefined) bytesDone = finalBytes;
       else if (totalBytes > 0) bytesDone = Math.max(bytesDone, totalBytes);
       sample();
+      currentSpeedBps = 0;
       done = true;
       stopped = true;
       unschedule(handle);

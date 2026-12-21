@@ -266,7 +266,9 @@ export function DirectSendModal({
                   </Text>
                 ) : (
                   <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55 }}>
-                    Sending. Keep this tab open.
+                    {(state.stats?.percent ?? 0) >= 100
+                      ? 'Finishing. The receiver is saving the file. Keep this tab open.'
+                      : 'Sending. Keep this tab open.'}
                   </Text>
                 )}
               </div>

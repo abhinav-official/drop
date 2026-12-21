@@ -167,7 +167,9 @@ export function DirectReceivePanel({
               ? 'Waiting for the sender…'
               : state.phase === 'connecting'
                 ? 'Sender is here. Connecting directly. The transfer waits for the connection; no server carries the files.'
-                : 'Receiving directly'}
+                : (state.stats?.percent ?? 0) >= 100
+                  ? 'Finishing. Saving the file on this device. Keep this tab open.'
+                  : 'Receiving directly'}
           </Text>
           {state.files.length > 0 ? (
             <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, maxWidth: '100%', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
@@ -195,9 +197,11 @@ export function DirectReceivePanel({
             phase={state.phase === 'transferring' ? 'flowing' : 'searching'}
             files={state.files}
           />
-          <Button label="Cancel receive" variant="secondary" style={secondaryStyle} onClick={onCancel}>
-            Cancel
-          </Button>
+          {(state.stats?.percent ?? 0) >= 100 ? null : (
+            <Button label="Cancel receive" variant="secondary" style={secondaryStyle} onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
         </>
       ) : state.kind === 'done' ? (
         <>
