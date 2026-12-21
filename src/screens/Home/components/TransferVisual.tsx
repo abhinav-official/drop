@@ -51,8 +51,8 @@ function readPalette(): Palette {
     accent: get('--drop-accent', '#E03E00'),
     accentSoft: get('--drop-accent-soft', '#F0562A'),
     accentPale: get('--drop-accent-pale', '#FFB59D'),
-    empty: get('--drop-line-soft', '#F0EDE8'),
-    nodeRing: get('--drop-line', '#E6E3DB'),
+    empty: get('--drop-visual-empty', '#EEE9E2'),
+    nodeRing: get('--drop-muted', '#6B7078'),
     card: get('--drop-card', '#FFFFFF'),
     onAccent: get('--drop-on-accent', '#FFFFFF'),
   };
@@ -203,8 +203,8 @@ export function TransferVisual({
           const t = ((now - started) / 2400 + ring / 3) % 1;
           const radius = 8 + t * Math.max(30, fieldW * 0.42);
           ctx.strokeStyle = palette.accent;
-          ctx.globalAlpha = 0.28 * (1 - t);
-          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = 0.62 * (1 - t);
+          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(sourceX, midY, radius, 0, Math.PI * 2);
           ctx.stroke();

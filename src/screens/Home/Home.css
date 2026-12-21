@@ -17,7 +17,8 @@
   --drop-line-soft: light-dark(#f0ede8, #1e2227);
   --drop-accent: light-dark(#e03e00, #ff6a3d);
   --drop-accent-soft: light-dark(#f0562a, #ff8a66);
-  --drop-accent-pale: light-dark(#ffb59d, #7a2a12);
+  --drop-accent-pale: light-dark(#ffb59d, #ff9a76);
+  --drop-visual-empty: light-dark(#eee9e2, #39414b);
   --drop-on-accent: light-dark(#ffffff, #1a0a04);
   --drop-accent-wash-bg: light-dark(#fff1eb, #2a140c);
   --drop-accent-line: light-dark(#ffd2c2, #5c2a18);
