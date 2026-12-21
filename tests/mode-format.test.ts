@@ -74,8 +74,9 @@ describe('stats formatting', () => {
     expect(formatSize(100 * MIB)).toBe('100 MB');
     expect(formatSize(684.7 * MIB)).toBe('685 MB');
     expect(formatSize(700 * MIB)).toBe('700 MB');
-    expect(formatSize(2.5 * 1024 * MIB)).toBe('3 GB');
-    expect(formatSize(12.4 * 1024 * MIB)).toBe('12 GB');
+    expect(formatSize(2.5 * 1024 * MIB)).toBe('2.5 GB');
+    expect(formatSize(2.87 * 1024 * MIB)).toBe('2.9 GB');
+    expect(formatSize(12.4 * 1024 * MIB)).toBe('12.4 GB');
   });
 
   it('speed: one decimal under 10 MB/s, whole above, dash at zero', () => {

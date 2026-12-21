@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import { BrandMark } from './components/BrandMark';
 import { SendPanel } from './components/SendPanel';
@@ -10,12 +11,31 @@ import type { useHome } from './useHome';
 type HomeScreenProps = ReturnType<typeof useHome>;
 
 export function HomeScreen({ send, receive, directSend, directReceive, panel, setPanel }: HomeScreenProps) {
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const prevHeight = useRef<number | null>(null);
+  const switchPanel = (next: typeof panel) => {
+    if (next === panel) return;
+    prevHeight.current = panelsRef.current?.getBoundingClientRect().height ?? null;
+    setPanel(next);
+  };
+  useLayoutEffect(() => {
+    const el = panelsRef.current;
+    const from = prevHeight.current;
+    prevHeight.current = null;
+    if (!el || from == null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = el.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 1) return;
+    el.style.height = `${from}px`;
+    el.style.overflow = 'hidden';
+    const anim = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
+    anim.onfinish = anim.oncancel = () => { el.style.height = ''; el.style.overflow = ''; };
+  }, [panel]);
   return (
-    <div className="drop-shell" style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--drop-canvas)', color: 'var(--drop-ink)', padding: 24, boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif', position: 'relative', overflow: 'hidden', backgroundImage: 'var(--drop-hero-bg)' }}>
-      <div className="drop-layout" style={{ width: '100%', maxWidth: 1180, position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: 'minmax(340px, 420px) 1fr', gap: 'clamp(36px, 6vw, 88px)', alignItems: 'center' }}>
+    <div className="drop-shell" style={{ minHeight: '100dvh', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', background: 'var(--drop-canvas)', color: 'var(--drop-ink)', padding: 'clamp(28px, 7vh, 72px) 24px 24px', boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif', position: 'relative', overflow: 'hidden', backgroundImage: 'var(--drop-hero-bg)' }}>
+      <div className="drop-layout" style={{ width: '100%', maxWidth: 1180, position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: 'minmax(340px, 420px) 1fr', gap: 'clamp(36px, 6vw, 88px)', alignItems: 'start' }}>
         <main className="drop-box anim-in" data-active-panel={panel} aria-label="Send or receive files">
-          <PanelSwitch active={panel} onChange={setPanel} />
-          <div className="drop-box-panels">
+          <PanelSwitch active={panel} onChange={switchPanel} />
+          <div className="drop-box-panels" ref={panelsRef}>
             <SendPanel
               file={send.file}
               files={send.files}

@@ -39,10 +39,15 @@ interface Palette {
    from the computed --drop-* variables once per effect run.
    light-dark() resolves there against the OS setting. */
 function readPalette(): Palette {
-  const cs = getComputedStyle(document.documentElement);
-  const get = (name: string, fallback: string) =>
-    cs.getPropertyValue(name).trim() || fallback;
-  return {
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const get = (name: string, fallback: string) => {
+    probe.style.color = '';
+    probe.style.color = `var(${name})`;
+    return getComputedStyle(probe).color || fallback;
+  };
+  const palette = {
     accent: get('--drop-accent', '#E03E00'),
     accentSoft: get('--drop-accent-soft', '#F0562A'),
     accentPale: get('--drop-accent-pale', '#FFB59D'),
@@ -51,6 +56,8 @@ function readPalette(): Palette {
     card: get('--drop-card', '#FFFFFF'),
     onAccent: get('--drop-on-accent', '#FFFFFF'),
   };
+  probe.remove();
+  return palette;
 }
 const HEIGHT = 96;
 

@@ -23,7 +23,7 @@ function rounded(value: number, line: number): string {
 
 /**
  * Size for live rows: one decimal under 100 MB ("82.9 MB"),
- * whole MB or GB at and above it ("685 MB", "3 GB"). Exact byte
+ * whole MB at and above it ("685 MB"); GB one decimal ("2.9 GB"). Exact byte
  * counts stay out; bytes read whole.
  */
 export function formatSize(bytes: number): string {
@@ -31,6 +31,7 @@ export function formatSize(bytes: number): string {
     return `${Math.max(0, Math.round(bytes || 0))} B`;
   }
   const { value, unit } = scaled(bytes);
+  if (unit === 'GB' || unit === 'TB') return `${rounded(value, 100)} ${unit}`;
   if (bytes >= 100 * 1024 * 1024) return `${Math.round(value)} ${unit}`;
   return `${rounded(value, 100)} ${unit}`;
 }
