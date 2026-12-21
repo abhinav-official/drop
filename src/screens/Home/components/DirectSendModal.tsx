@@ -360,45 +360,7 @@ export function DirectSendModal({
           <Button label="Close" variant="secondary" style={{ ...secondaryStyle, width: '100%', flex: 'none' }} onClick={onCancel}>
             Close
           </Button>
-        ) : confirmingStop ? (
-              <div
-                data-testid="stop-confirm"
-                style={{
-                  border: '1px solid var(--drop-danger-line)',
-                  background: 'var(--drop-danger-wash)',
-                  borderRadius: 14,
-                  padding: 14,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                <Text as="p" style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
-                  Stop this send?
-                </Text>
-                <Text as="p" style={{ fontSize: 13, color: 'var(--drop-muted)', margin: 0, lineHeight: 1.55 }}>
-                  The transfer stops and the link dies. To keep it live, hide
-                  this window instead. A live bar on the home screen brings
-                  you back to the link.
-                </Text>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Button
-                    label="Keep sending"
-                    variant="secondary"
-                    style={secondaryStyle}
-                    onClick={() => setConfirmingStop(false)}
-                  >
-                    Keep sending
-                  </Button>
-                  <Button label="Hide, keep sending" variant="secondary" style={secondaryStyle} onClick={onHide}>
-                    Hide, keep sending
-                  </Button>
-                  <Button label="Stop send" variant="secondary" style={dangerStyle} onClick={onCancel}>
-                    Stop send
-                  </Button>
-                </div>
-              </div>
-            ) : (
+        ) : (
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button label="Hide, keep sending" variant="secondary" style={secondaryStyle} onClick={onHide}>
                   Hide, keep sending
@@ -415,6 +377,18 @@ export function DirectSendModal({
             )}
         </div>
       </div>
+
+      {confirmingStop ? (
+        <div data-testid="stop-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="stop-send-title" style={{position:'fixed',inset:0,zIndex:1000,background:'var(--drop-backdrop)',backdropFilter:'blur(3px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+          <div style={{width:'min(380px,100%)',background:'var(--drop-card)',color:'var(--drop-ink)',border:'1px solid var(--drop-line)',borderRadius:20,padding:22,boxShadow:'0 16px 48px var(--drop-shadow-16)',display:'flex',flexDirection:'column',gap:14,textAlign:'left'}}>
+            <Text as="p" id="stop-send-title" style={{fontSize:18,fontWeight:700,margin:0}}>Stop this send?</Text>
+            <Text as="p" style={{fontSize:14,color:'var(--drop-muted)',margin:0,lineHeight:1.55}}>The transfer stops and the link dies.</Text>
+            <Button label="Keep sending" variant="primary" style={primaryStyle} onClick={() => setConfirmingStop(false)}>Keep sending</Button>
+            <Button label="Stop send" variant="secondary" style={{...dangerStyle,width:'100%',flex:'none'}} onClick={onCancel}>Stop send</Button>
+            <button type="button" onClick={onHide} style={{background:'none',border:'none',color:'var(--drop-muted)',fontSize:14,fontWeight:600,cursor:'pointer',padding:8}}>Hide, keep sending</button>
+          </div>
+        </div>
+      ) : null}
     </Dialog>
   );
 }
