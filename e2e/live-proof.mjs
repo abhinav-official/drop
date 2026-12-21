@@ -22,6 +22,8 @@ async function waitText(page, needle, timeoutMs = 120_000) {
     if (text.includes(needle)) return text;
     await sleep(500);
   }
+  const dump = await page.evaluate(() => document.body.innerText.slice(0, 3000)).catch(() => '');
+  console.log('TIMEOUT_DUMP', needle, JSON.stringify(dump));
   throw new Error(`timeout waiting for: ${needle}`);
 }
 async function clickText(page, label) {
@@ -40,6 +42,49 @@ async function clickText(page, label) {
   }
   throw new Error(`button not found: ${label}`);
 }
+async function waitSelector(page, selector, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const hit = await page.evaluate((s) => Boolean(document.querySelector(s)), selector);
+    if (hit) return;
+    await sleep(500);
+  }
+  const dump = await page.evaluate(() => document.body.innerText.slice(0, 3000)).catch(() => '');
+  console.log('TIMEOUT_DUMP', selector, JSON.stringify(dump));
+  throw new Error(`timeout waiting for selector: ${selector}`);
+}
+async function clickSelector(page, selector) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const hit = await page.evaluate((s) => {
+      const target = document.querySelector(s);
+      if (!target) return false;
+      target.click();
+      return true;
+    }, selector);
+    if (hit) return;
+    await sleep(500);
+  }
+  throw new Error(`selector not found: ${selector}`);
+}
+async function clickScopedText(page, scope, label) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const hit = await page.evaluate((sc, t) => {
+      const root = document.querySelector(sc);
+      if (!root) return false;
+      const target = [...root.querySelectorAll('button, [role=button], a')].find(
+        (b) => b.textContent.trim() === t,
+      );
+      if (!target) return false;
+      target.click();
+      return true;
+    }, scope, label);
+    if (hit) return;
+    await sleep(500);
+  }
+  throw new Error(`scoped button not found: ${scope} ${label}`);
+}
 
 const size = MODE === 'direct' ? 30 * 1024 * 1024 : 123_457;
 const bytes = randomBytes(size);
@@ -53,7 +98,10 @@ console.log(`origin=${ORIGIN} mode=${MODE} bytes=${size} sha256=${hash}`);
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH,
   headless: true,
-  args: ['--no-sandbox'],
+  // Headless same-machine proof: mDNS host candidates stand blocked
+  // by the macOS local-network prompt of the launching app, so the
+  // harness exposes host IPs directly. Production UI stands untouched.
+  args: ['--no-sandbox', '--disable-features=WebRtcHideLocalIpsWithMdns'],
 });
 try {
   const senderCtx = await browser.createBrowserContext();
@@ -61,7 +109,9 @@ try {
   const sender = await senderCtx.newPage();
   const receiver = await receiverCtx.newPage();
   for (const page of [sender, receiver]) {
+    await page.setViewport({ width: 1280, height: 900 });
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+    page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
     // The ad direct-link stands out of the proof.
     await page.setRequestInterception(true);
     page.on('request', (req) => {
@@ -70,24 +120,30 @@ try {
     });
   }
   await sender.goto(ORIGIN, { waitUntil: 'networkidle0' });
-  await waitText(sender, 'Send files', 30_000);
+  await waitText(sender, 'Transfer any files.', 30_000);
   const input = await sender.$('input[type="file"]');
   await input.uploadFile(path);
   await sleep(1000);
 
   if (MODE === 'direct') {
-    await clickText(sender, 'Get my private link');
-    await waitText(sender, 'Waiting for the receiver', 30_000);
+    await clickSelector(sender, '[data-mode="direct"]');
+    await sleep(500);
+    await clickText(sender, 'Get shareable link');
+    // The modal heading stands uppercase in innerText (CSS
+    // text-transform), so wait on the link node itself.
+    await waitSelector(sender, '[data-testid="direct-link"]', 30_000);
     const link = await sender.evaluate(
       () => document.querySelector('[data-testid="direct-link"]')?.textContent?.trim() ?? '',
     );
     console.log('link room', link.replace(/#.*/, '#…'));
     if (!/\/r\/[A-Z0-9]{6}#/.test(link)) throw new Error('bad direct link');
     await receiver.goto(link.replace('#', '?sink=opfs#'), { waitUntil: 'networkidle0' });
-    await waitText(receiver, 'Receive files', 30_000);
+    // The receiver auto-connects on load; the file preview with its
+    // Receive consent button stands next, no ready click stands.
     const started = Date.now();
-    await clickText(receiver, 'Receive');
-    await waitText(receiver, 'Received', 240_000);
+    await waitText(receiver, '1 file is ready for you', 120_000);
+    await clickScopedText(receiver, '[data-testid="direct-receive"]', 'Receive');
+    await waitText(receiver, 'All files are here. Save them now.', 240_000);
     await sleep(5000);
     const got = await receiver.evaluate(async (fileName) => {
       const root = await navigator.storage.getDirectory();
@@ -108,7 +164,7 @@ try {
     if (!got || got.size !== size || got.hash !== hash) throw new Error('HASH MISMATCH');
     console.log('DIRECT_PROOF_PASS');
   } else {
-    await clickText(sender, 'Get my code');
+    await clickText(sender, 'Get code and link');
     await waitText(sender, 'Copy code', 60_000);
     const code = await sender.evaluate(
       () => document.querySelector('.direct-code')?.textContent?.trim() ?? '',
@@ -116,10 +172,14 @@ try {
     console.log('code', code);
     if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('bad code');
     await receiver.goto(ORIGIN, { waitUntil: 'networkidle0' });
-    await waitText(receiver, 'Send files', 30_000);
-    const boxes = await receiver.$$('.code-box');
-    if (boxes.length !== 6) throw new Error(`code boxes ${boxes.length}`);
-    for (let i = 0; i < 6; i += 1) await boxes[i].type(code[i]);
+    await waitText(receiver, 'Transfer any files.', 30_000);
+    // Single-box UI: the Receive panel stands hidden until its tab
+    // is picked; typing into the hidden input never lands.
+    await clickScopedText(receiver, '.panel-switch', 'Receive');
+    await sleep(500);
+    const box = await receiver.$('.receive-single-input');
+    if (!box) throw new Error('receive input not found');
+    await box.type(code);
     await sleep(500);
     await clickText(receiver, 'Get my file');
     await waitText(receiver, name, 60_000);
