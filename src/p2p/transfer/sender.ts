@@ -75,7 +75,7 @@ export interface SendOptions {
   onProgress?: (progress: SendProgress) => void;
   /** Stats about four times a second plus on completion. */
   onStats?: (stats: TransferStats) => void;
-  /** Wait for the receiver complete frame. Default 30 s. */
+  /** Wait for receiver complete frame. Default 180 s, large-file hash time. */
   completeTimeoutMs?: number;
   highWaterBytes?: number;
   lowWaterBytes?: number;
@@ -496,7 +496,7 @@ export async function sendFiles(
     for (;;) {
       const inbound = await hub.waitFor(
         (frame) => frame.kind === 'complete' || frame.kind === 'restart',
-        options.completeTimeoutMs ?? 30_000,
+        options.completeTimeoutMs ?? 180_000,
         'receiver complete frame timed out',
       );
       if (inbound.kind === 'complete') break;

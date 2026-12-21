@@ -59,7 +59,8 @@ export function createStatsEmitter(
     options.unschedule ??
     ((handle: unknown) => clearInterval(handle as ReturnType<typeof setInterval>));
 
-  const startedAt = now();
+  let startedAt = now();
+  let clockStarted = false;
   let bytesDone = 0;
   let lastSampleAt = startedAt;
   let lastSampleBytes = 0;
@@ -78,11 +79,7 @@ export function createStatsEmitter(
         totalBytes === 0 ? (done ? 100 : 0) : Math.min(100, (bytesDone / totalBytes) * 100),
       currentSpeedBps,
       averageSpeedBps,
-      etaSeconds: done
-        ? 0
-        : currentSpeedBps > 0
-          ? remaining / currentSpeedBps
-          : null,
+      etaSeconds: done ? 0 : currentSpeedBps >= 1024 && remaining / currentSpeedBps <= 86400 ? remaining / currentSpeedBps : null,
       elapsedMs,
       done,
     };
@@ -108,6 +105,7 @@ export function createStatsEmitter(
 
   return {
     update(next) {
+      if (!clockStarted && next > 0) { clockStarted = true; startedAt = now(); lastSampleAt = startedAt; }
       bytesDone = Math.max(bytesDone, Math.min(next, totalBytes || next));
     },
     finish(finalBytes) {
