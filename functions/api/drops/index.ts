@@ -1,4 +1,5 @@
 import { generateCode } from '../../_lib/code';
+import { scheduleMetric } from '../../_lib/metrics';
 
 interface Env {
   FILES: R2Bucket;
@@ -13,6 +14,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const contentLength = Number(request.headers.get('Content-Length') || '0');
   if (contentLength > MAX_BYTES) {
+    await scheduleMetric(context, 'failure', { mode: 'code', reason: 'too_large' });
     return new Response(JSON.stringify({ error: 'File too large' }), { status: 413, headers: { 'Content-Type': 'application/json' } });
   }
 
@@ -27,6 +29,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // read into arrayBuffer to check size if content-length missing
   const buffer = await request.arrayBuffer();
   if (buffer.byteLength > MAX_BYTES) {
+    await scheduleMetric(context, 'failure', { mode: 'code', reason: 'too_large' });
     return new Response(JSON.stringify({ error: 'File too large' }), { status: 413, headers: { 'Content-Type': 'application/json' } });
   }
 
@@ -37,6 +40,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (existing === null) break;
   }
   if (!code || (await env.CODES.get(code)) !== null) {
+    await scheduleMetric(context, 'failure', { mode: 'code', reason: 'server_error' });
     return new Response(JSON.stringify({ error: 'Could not generate code' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 
@@ -52,6 +56,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   } catch {
     // ignore
   }
+  await scheduleMetric(context, 'code_created');
 
   return new Response(JSON.stringify({ code }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };

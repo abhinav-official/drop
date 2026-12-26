@@ -14,6 +14,7 @@ import type { ReceivedFile } from '../p2p/transfer/receiver';
 import type { SinkKind } from '../p2p/transfer/sink';
 import type { TransferStats } from '../p2p/transfer/stats';
 import type { FileProgress } from '../lib/file-progress';
+import { reportDirectMetric } from '../lib/metrics';
 
 export type DirectReceiveState =
   | { kind: 'none' }
@@ -183,6 +184,11 @@ export function useDirectReceive() {
     } catch (error) {
       if (!alive()) return;
       const plain = plainDirectError(error);
+      // Sender-reported funnel: the receiver adds only the two
+      // failures the sender cannot see. See lib/metrics.
+      if (plain.kind === 'wrong-link' || plain.kind === 'insecure-context') {
+        reportDirectMetric('direct_failed', plain.kind);
+      }
       if (
         plain.message === 'Cancelled.' ||
         plain.message.includes('declined')

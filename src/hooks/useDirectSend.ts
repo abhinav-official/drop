@@ -10,6 +10,7 @@ import {
 import type { ResumeInfo } from '../p2p/transfer/sender';
 import type { TransferStats } from '../p2p/transfer/stats';
 import type { FileProgress } from '../lib/file-progress';
+import { reportDirectMetric } from '../lib/metrics';
 
 export type DirectSendState =
   | { kind: 'idle' }
@@ -39,6 +40,7 @@ export function useDirectSend() {
   const runRef = useRef(0);
 
   const start = useCallback(async (picked: File[]) => {
+    reportDirectMetric('direct_started');
     const run = ++runRef.current;
     const alive = () => runRef.current === run;
     let code = '';
@@ -90,6 +92,7 @@ export function useDirectSend() {
         });
       }
       const result = await started.done;
+      reportDirectMetric('direct_completed');
       if (alive()) {
         setState({
           kind: 'done',
@@ -103,6 +106,9 @@ export function useDirectSend() {
     } catch (error) {
       if (!alive()) return;
       const plain = plainDirectError(error);
+      if (plain.message !== 'Cancelled.') {
+        reportDirectMetric('direct_failed', plain.kind);
+      }
       if (plain.message === 'Cancelled.') {
         setState({ kind: 'idle' });
         return;
