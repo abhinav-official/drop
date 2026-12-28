@@ -4,6 +4,19 @@ All notable changes to drop stand here.
 Format follows Keep a Changelog.
 Versions follow Semantic Versioning.
 
+## [1.0.3] - 2026-12-28
+
+README banner and icons now use the product orange.
+
+### Highlights
+
+- Banner `public/og.png` green to orange #E03E00, matching live product accent in src/theme.ts.
+- PNG icons green to orange, matching favicon.svg.
+
+### Fixed
+
+- Stale green screenshot in README. No product behavior change.
+
 ## [1.0.2] - 2026-12-28
 
 Badge colours now use the product accent.
