@@ -6,11 +6,11 @@
 
 **Send any file. Code for small, Direct for large. No accounts. No waiting.**
 
-[![Release](https://img.shields.io/github/v/release/abhinav-official/drop?style=flat-square)](https://github.com/abhinav-official/drop/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-156%20passing-brightgreen?style=flat-square)](#proof)
-[![Live site](https://img.shields.io/badge/live-drop.zcurv.com-111111?style=flat-square)](https://drop.zcurv.com)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff69b4?style=flat-square)](#contributing)
+[![Release](https://img.shields.io/github/v/release/abhinav-official/drop?style=flat-square&color=E03E00)](https://github.com/abhinav-official/drop/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-E03E00?style=flat-square)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-156%20passing-E03E00?style=flat-square)](#proof)
+[![Live site](https://img.shields.io/badge/live-drop.zcurv.com-E03E00?style=flat-square)](https://drop.zcurv.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-E03E00?style=flat-square)](#contributing)
 
 [Live demo](https://drop.zcurv.com) · [How it works](https://drop.zcurv.com/how-it-works) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/abhinav-official/drop/releases) · [Decisions](docs/decisions/README.md)
 

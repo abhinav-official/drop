@@ -4,6 +4,19 @@ All notable changes to drop stand here.
 Format follows Keep a Changelog.
 Versions follow Semantic Versioning.
 
+## [1.0.2] - 2026-12-28
+
+Badge colours now use the product accent.
+
+### Highlights
+
+- README badges in drop accent #E03E00, from src/theme.ts.
+- No blue, green, pink, or black badge colours.
+
+### Changed
+
+- README badge colours only. No product behavior change.
+
 ## [1.0.1] - 2026-12-28
 
 README refresh, Immich inspired.
