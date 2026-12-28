@@ -4,6 +4,20 @@ All notable changes to drop stand here.
 Format follows Keep a Changelog.
 Versions follow Semantic Versioning.
 
+## [1.0.1] - 2026-12-28
+
+README refresh, Immich inspired.
+
+### Highlights
+
+- Logo, banner, release and license badges at the top.
+- Highlights, privacy, self-host, and roadmap sections.
+- Contributing rule: changelog update in the same pull request.
+
+### Changed
+
+- README structure and wording. No product behavior change.
+
 ## [1.0.0] - 2026-12-28
 
 First stable release.
@@ -38,3 +52,5 @@ Live at [drop.zcurv.com](https://drop.zcurv.com).
 - 156 unit tests passing.
 
 [1.0.0]: https://github.com/abhinav-official/drop/releases/tag/v1.0.0
+
+[1.0.1]: https://github.com/abhinav-official/drop/releases/tag/v1.0.1
