@@ -4,7 +4,19 @@ All notable changes to drop stand here.
 Format follows Keep a Changelog.
 Versions follow Semantic Versioning.
 
-## [1.0.3] - 2026-12-28
+## v1.0.4 - 2026-12-28
+
+### Highlights
+
+- Changelog headings now match every repo: `## vX.Y.Z - date`.
+
+### Documentation
+
+- docs: unify changelog heading format
+
+**Full Changelog**: https://github.com/abhinav-official/drop/compare/v1.0.3...v1.0.4
+
+## v1.0.3 - 2026-12-28
 
 README banner and icons now use the product orange.
 
@@ -17,7 +29,7 @@ README banner and icons now use the product orange.
 
 - Stale green screenshot in README. No product behavior change.
 
-## [1.0.2] - 2026-12-28
+## v1.0.2 - 2026-12-28
 
 Badge colours now use the product accent.
 
@@ -30,7 +42,7 @@ Badge colours now use the product accent.
 
 - README badge colours only. No product behavior change.
 
-## [1.0.1] - 2026-12-28
+## v1.0.1 - 2026-12-28
 
 README refresh, Immich inspired.
 
@@ -44,7 +56,7 @@ README refresh, Immich inspired.
 
 - README structure and wording. No product behavior change.
 
-## [1.0.0] - 2026-12-28
+## v1.0.0 - 2026-12-28
 
 First stable release.
 Live at [drop.zcurv.com](https://drop.zcurv.com).
