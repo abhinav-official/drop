@@ -2,16 +2,16 @@
 
 # drop
 
-**Send a file with a code. No accounts. No waiting.**
+**Send any file. Code for small, Direct for large. No accounts. No waiting.**
 
 [![Live site](https://img.shields.io/badge/live-drop.zcurv.com-111111?style=flat-square)](https://drop.zcurv.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-126%20passing-brightgreen?style=flat-square)](#proof)
+[![Tests](https://img.shields.io/badge/tests-156%20passing-brightgreen?style=flat-square)](#proof)
 [![Cloudflare Pages](https://img.shields.io/badge/hosting-Cloudflare%20Pages-orange?style=flat-square)](https://pages.cloudflare.com)
 [![WebRTC](https://img.shields.io/badge/direct%20mode-WebRTC-purple?style=flat-square)](#direct-mode)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff69b4?style=flat-square)](#contributing)
 
-[**Open drop.zcurv.com**](https://drop.zcurv.com) · [How it works](https://drop.zcurv.com/how-it-works) · [Decisions](docs/decisions/README.md) · [Board](docs/BOARD.md)
+[**Open drop.zcurv.com**](https://drop.zcurv.com) · [How it works](https://drop.zcurv.com/how-it-works) · [Decisions](docs/decisions/README.md) · [Board](docs/BOARD.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/abhinav-official/drop/releases)
 
 </div>
 
@@ -67,7 +67,7 @@ Numbers from real runs, not estimates:
 | Production Code | Upload, code typed, bytes back, SHA-256 match |
 | Resume | Killed at 40% of 128 MiB, resent only the missing 76.8 MiB, hash match |
 | Wrong secret | Refused before file names move, both directions |
-| Unit tests | 126 passing |
+| Unit tests | 156 passing |
 | Signal cost | About 3 requests per transfer against a 100,000/day free ceiling, roughly 30,000 Direct transfers a day at zero cost |
 
 ## Stack
@@ -89,7 +89,7 @@ Every load-bearing choice stands written as a scored decision in [`docs/decision
 ```bash
 npm install
 npm run dev          # site on localhost
-npm test             # 126 unit tests
+npm test             # 156 unit tests
 npm run typecheck
 ```
 
